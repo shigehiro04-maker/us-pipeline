@@ -96,6 +96,14 @@ def main() -> int:
     css = (BASE / "需給分析" / "jukyu_style.css").read_text(encoding="utf-8")
     css += (DIR / "valuation_extra.css").read_text(encoding="utf-8")
     page = (DIR / "valuation_page.html").read_text(encoding="utf-8")
+    # 米国株版：理論株価は4手法（PER・PBR・DCF・DDM）の中央値。はっしゃん式・RIM・東洋経済式は参考表示（valuation.py の US_EXCLUDE）
+    page = page.replace("7手法", "4手法")
+    page = page.replace("['h','はっしゃん式','資産価値＋事業価値']", "['h','はっしゃん式（参考）','資産価値＋事業価値。日本株向けのため理論株価には含めない']")
+    page = page.replace("['rim','RIM','BPS＋残余利益']", "['rim','RIM（参考）','BPS＋残余利益。理論株価には含めない']")
+    page = page.replace("['tk','東洋経済式','BPS＋3〜5期分の超過利益（四季報）']", "['tk','東洋経済式（参考）','BPS＋超過利益（四季報）。理論株価には含めない']")
+    page = page.replace("<h2>計算のしくみ</h2>", "<h2>計算のしくみ</h2><p>米国株版の理論株価は <b>PER法・PBR法・DCF法・DDM の4手法</b>の中央値です。"
+                        "はっしゃん式・RIM・東洋経済式は日本株向けの考え方（ROEが業種平均へ戻る前提・日本の評価慣行）で、"
+                        "高い利益率が長く続く米国の大型株を一律に低く出すため、参考として表示するだけにしています（2026-11-27 から）。</p>", 1)
     data = {"f": [k for k, _ in FIELDS_ALL], "rows": rows, "meta": meta, "sum": summ}
     page = (page.replace("/*CSS*/", css)
                 .replace("/*DATA*/", json.dumps(data, ensure_ascii=False, separators=(",", ":")))
