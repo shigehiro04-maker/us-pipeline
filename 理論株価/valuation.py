@@ -97,6 +97,7 @@ P = dict(
     psy_amp=0.15,              # 心理補正の最大幅
 )
 METHODS = ["PER法", "PBR法", "DCF法", "DDM", "はっしゃん式", "RIM", "東洋経済式"]
+US_EXCLUDE = ["はっしゃん式", "RIM", "東洋経済式"]   # 米国株版：理論株価（中央値）に使わない手法（参考値として表示のみ）
 
 
 def log(*a):
@@ -628,6 +629,11 @@ def build() -> tuple[pd.DataFrame, dict]:
     V = V.mask(bad)
     fx = d["通貨"].fillna("USD") != "USD"            # 米国株版: ドル以外の決算は株価（ドル）と単位が合わないので除外（load で外してある）
     V = V.mask(fx, np.nan)
+    # 米国株版：はっしゃん式・東洋経済式・RIM は日本株向けの考え方（業種ROEへの収れん・日本の評価慣行）で、
+    # 高ROEが長く続く米国の大型株を一律に低く出すため、理論株価（中央値・平均値・最頻値）には使わない。
+    # 値は参考として各列に残す（2026-11-27、重野さんの判断）。
+    V_ref = V.copy()
+    V[US_EXCLUDE] = np.nan
     fair = V.median(axis=1)
     nmeth = V.notna().sum(axis=1)
     # 7手法の値のちらばり（平均値・最頻値・標準偏差）
@@ -655,7 +661,7 @@ def build() -> tuple[pd.DataFrame, dict]:
         "金融": d["金融"], "金融子会社": d["金融子会社"], "株価": px, "時価総額(億円)": (mcap / 1e8).round(1),
     })
     for m in METHODS:
-        out[m] = V[m].round(1)
+        out[m] = V_ref[m].round(1)
     out["有効手法数"] = nmeth
     out["理論株価_平均値"] = v_mean.round(1)
     out["理論株価_最頻値"] = v_mode.round(1)
@@ -813,7 +819,7 @@ def build() -> tuple[pd.DataFrame, dict]:
     out["計算_RIM_目標ROE(%)"] = ((sec_roe + (roe1_ - sec_roe).clip(lower=0) * P["rim_moat"]) * 100).round(1)
     exc = []
     for i in range(len(V_raw)):
-        names = [m for m in METHODS if pd.notna(V_raw.iloc[i][m]) and pd.isna(V.iloc[i][m])]
+        names = [m for m in METHODS if m not in US_EXCLUDE and pd.notna(V_raw.iloc[i][m]) and pd.isna(V.iloc[i][m])]
         exc.append("・".join(names))
     out["計算_除外した手法"] = exc
     out["予想EPS"] = eps_f.round(2)
