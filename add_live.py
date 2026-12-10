@@ -23,7 +23,7 @@ if US:
         ("TVC:USOIL", "WTI原油"), ("TVC:GOLD", "金"), ("BITSTAMP:BTCUSD", "ビットコイン"),
         ("OANDA:JP225USD", "日経225"),
     ]
-    SESSION = "米国の取引時間中に15分ごとに更新"
+    SESSION = "米国の取引時間中に15分ごとに更新。時間外（先物が動いている間）も15分ごとに更新し、ダウ・S&P500・NASDAQ100は先物の値動きから換算"
     IDX_KEY = "sp500"
 else:
     TV_SYMBOLS = [
@@ -91,15 +91,16 @@ fetch('./live_indices.json?'+Date.now(),{cache:'no-store'}).then(function(r){ret
  DATA.forEach(function(x){var v=L.tiles[LVK[x.key]||x.key];if(!v||x.missing||x.monthly||!x.m||!(v.prev>0))return;
   var mm;try{mm=x.d&&x.c?lvMet(x,today,v.close,v.prev):null}catch(e){mm=null}
   if(!mm)mm={close:v.close,chg:v.close-v.prev,chgPct:(v.close/v.prev-1)*100};
-  x.m=Object.assign({},x.m,mm,{stale:false,date:'<span class="lvdot"></span>'+t+' 時点'});
+  x.m=Object.assign({},x.m,mm,{stale:false,date:'<span class="lvdot"></span>'+t+(v.fut?' 時点（先物換算）':' 時点')});
   if(LVB[x.key]&&x.m.band){var z=LVB[x.key].find(function(r){return v.close<r[0]});if(z){x.m.band=z[1];x.m.bandStatus=z[2]}}
   n++});
  if(!n)return;renderCards();
  if(typeof renderTable==='function'){renderTable();   // 表の日付欄は先頭を切り取って出すので、目印の欄だけ描き直す
   document.querySelectorAll('#perf td').forEach(function(td){if(td.textContent.indexOf('lvdot')>=0)td.innerHTML='<span class="lvdot"></span>'+t+' 時点'})}
+ var ext=L.session==='extended'?'いまは米国の通常の取引時間外のため、ダウ・S&P500・NASDAQ100は先物の前日比を終値に当てはめた換算値です。':'';
  var d=L.at.slice(5,10).replace('-','/').replace(/^0/,'');
  var nt=document.getElementById('lvn');if(nt)nt.innerHTML='<span class="lvdot"></span>印の指数は <b>'+d+' '+t+'</b> 時点の値（__SESSION__）。'
-  +'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。グラフは前日までの終値です。'}).catch(function(){});
+  +ext+'カードと「騰落率・テクニカル」の表をこの値で計算し直しています。終値は次の日次更新で確定します。グラフは前日までの終値です。'}).catch(function(){});
 """.replace("__LVK__", json.dumps(LVK)).replace("__SESSION__", SESSION)
 
 
