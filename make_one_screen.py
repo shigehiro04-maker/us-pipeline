@@ -258,7 +258,15 @@ def build(code, T):
         an["pc"] = "USD"
     else:
         an = None
-    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T),
+    # センチメント（sentiment/make_sentiment.py → data/sentiment/per/<コード>.json。2026-12-21 追加）
+    sn = None
+    try:
+        p = BASE / "data" / "sentiment" / "per" / f"{code}.json"
+        if p.exists():
+            sn = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        sn = None
+    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T), sn=sn,
                 gen=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
