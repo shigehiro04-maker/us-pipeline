@@ -8,7 +8,7 @@ FinBERT（sent_model.py）で −1〜+1 に点数化して data/sentiment/news/<
   fetch_news_sentiment.py AAPL MSFT     指定した銘柄だけ
 Google の回数制限に配慮して1件ごとに間隔をあけ、429 が返ったら待ってからやり直す。
 """
-import sys, re, json, time, html, argparse, datetime as dt
+import sys, os, re, json, time, html, argparse, datetime as dt
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -123,7 +123,10 @@ def main():
         codes = codes[:a.limit]
     import sent_model
     nm = names(); t0 = time.time(); ok = ng = 0
+    dl = float(os.environ.get("SENT_DEADLINE") or 0)  # クラウド：6時間の上限の前に止める（UNIX 時刻）
     for i, c in enumerate(codes):
+        if dl and time.time() > dl:
+            print(f"時間切れのため {i}/{len(codes)} 銘柄で止めます（残りは次の回）"); break
         f = OUT / f"{c}.json"
         try:
             new = fetch(c, nm.get(c, ""))

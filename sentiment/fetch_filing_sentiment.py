@@ -20,7 +20,8 @@ _c = os.environ.get("SEC_CONTACT") or ((HERE / "sec_contact.txt").read_text().st
 if not _c:
     raise SystemExit("SEC の連絡先（SEC_CONTACT または sentiment/sec_contact.txt）がありません")
 SEC_UA = {"User-Agent": f"kabu-sentiment personal research {_c}"}
-N_8K, N_10Q = 6, 6
+N_8K, N_10Q = 4, 4          # 直近約1年分（決算発表文4回・10-Q/10-K 4回）
+CAP_8K, CAP_10Q = 200, 300  # 1書類で点数化する文の数の上限（多いときは全体から均等に間引く）
 _last = [0.0]
 
 
@@ -109,7 +110,7 @@ def one(code, cik):
             else:
                 url = f"{base}/{sub['primaryDocument'][i]}"; body = mdna(text_of(sec_get(url).text))
                 kind = "MD&A（" + form + "）"
-            t = tone(sentences(body, 400 if form == "8-K" else 600))
+            t = tone(sentences(body, CAP_8K if form == "8-K" else CAP_10Q))
             if t:
                 docs.append({"acc": acc, "form": form, "kind": kind, "date": sub["filingDate"][i],
                              "period": sub["reportDate"][i], "url": url, **t})
@@ -129,11 +130,17 @@ def one(code, cik):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("codes", nargs="*"); ap.add_argument("--set")
+    ap.add_argument("--shard", default="", help="0/12 のように「何番目/いくつに分けるか」")
     a = ap.parse_args()
     from fetch_news_sentiment import universe
     codes = [c.upper() for c in a.codes] or universe(a.set or "daily")
+    if a.shard:
+        si, sn = map(int, a.shard.split("/")); codes = codes[si::sn]
     cm = cik_map(); t0 = time.time(); ok = 0
+    dl = float(os.environ.get("SENT_DEADLINE") or 0)
     for i, c in enumerate(codes):
+        if dl and time.time() > dl:
+            print(f"時間切れのため {i}/{len(codes)} 銘柄で止めます（残りは次の回）"); break
         cik = cm.get(c)
         if not cik: continue
         try: one(c, cik); ok += 1
