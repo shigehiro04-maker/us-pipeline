@@ -81,6 +81,10 @@ if [ "$(date +%u)" = "3" ] || [ "$1" = "--weekly" ]; then CO_AGE=6; else CO_AGE=
 # 3e) 主要指数ダッシュボード（米国の株価指数・VIX・金利・為替・商品・日経平均、騰落レシオ。約1分）→ data/charts/indices.html
 bash "$DIR/主要指数/run_indices.sh" || note "主要指数ダッシュボードの更新に失敗（logs/indices_*.log）"
 
+# 3f) 市場の心理（Fear & Greed 風）を最新の引けで作り直す。主要指数/data の S&P500・VIX を使うので 3e の後
+#     ニュース・決算の文章はクラウドの us_sentiment.yml が別に作る（2026-12-21）
+"$PY" sentiment/fetch_market_sentiment.py >> logs/sentiment_market.log 2>&1 || note "市場の心理の計算に失敗（logs/sentiment_market.log。前回の値で作る）"
+
 # 4) ボード一式（通信なし・約8分）。出力は data/charts/
 bash "$DIR/run_site.sh" || note "ボードの作成に失敗（logs/site_*.log）"
 

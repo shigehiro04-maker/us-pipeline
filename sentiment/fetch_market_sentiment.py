@@ -147,10 +147,17 @@ def main():
            "above50": lambda v: f"50日線より上 {v:.0f}%", "putcall": lambda v: f"5日平均 {v:.2f}",
            "vix": lambda v: f"VIX {L['x_vix']:.1f}（50日平均比 {(v-1)*100:+.0f}%）",
            "junk": lambda v: f"20日の差 {v*100:+.2f}pt", "safe": lambda v: f"20日の差 {v*100:+.2f}pt"}
+    desc = {"momentum": "S&P500 が125日移動平均よりどれだけ上か下か。上にあるほど強気（強欲）。",
+            "hilo": "S&P500 採用銘柄のうち52週高値を付けた数と52週安値を付けた数の差。高値が多いほど強欲。",
+            "above50": "S&P500 採用銘柄のうち株価が50日移動平均より上にある割合。広く上がっているほど強欲。",
+            "putcall": "CBOE 全体のプット（売る権利）÷コール（買う権利）の売買高の5日平均。プットが多いほど恐怖。",
+            "vix": "VIX（S&P500 の予想変動率）とその50日平均の比。VIX が平均より高いほど恐怖。",
+            "junk": "ハイイールド債（HYG）と米国債（IEF）の20日騰落率の差。低格付け債が買われるほど強欲。",
+            "safe": "株（SPY）と米国債（IEF）の20日騰落率の差。株が債券より上がるほど強欲、債券に逃げるほど恐怖。"}
     comp = []
     for k in names:
         v = L.get(f"s_{k}")
-        comp.append({"k": k, "t": names[k], "s": None if pd.isna(v) else round(float(v), 1),
+        comp.append({"k": k, "t": names[k], "desc": desc[k], "s": None if pd.isna(v) else round(float(v), 1),
                      "lab": label(v), "raw": fmt[k](L[f"r_{k}"]) if not pd.isna(L[f"r_{k}"]) else "—",
                      "spark": [None if pd.isna(x) else round(float(x), 1) for x in hist[f"s_{k}"].iloc[-120:]]})
     hype = reddit_hype()
@@ -163,7 +170,15 @@ def main():
                 "vix9d": round(float(L["x_vix9d"]), 2), "vix": round(float(L["x_vix"]), 2),
                 "vix3m": round(float(L["x_vix3m"]), 2), "skew": round(float(L["x_skew"]), 1)},
         "hist": {"d": [d.strftime("%Y-%m-%d") for d in hist.index], "total": hist["s_total"].round(1).tolist(),
-                 "sp": [None if pd.isna(x) else round(float(x), 2) for x in sp.reindex(hist.index)]},
+                 "sp": [None if pd.isna(x) else round(float(x), 2) for x in sp.reindex(hist.index)],
+                 # 材料ごとのグラフ用（元の値と点数）
+                 "r": {k: [None if pd.isna(x) else round(float(x), 4) for x in hist[f"r_{k}"]] for k in names},
+                 "s": {k: [None if pd.isna(x) else round(float(x), 1) for x in hist[f"s_{k}"]] for k in names},
+                 "vix": [None if pd.isna(x) else round(float(x), 2) for x in hist["x_vix"]],
+                 "hi": [None if pd.isna(x) else int(x) for x in hist["x_hi"]],
+                 "lo": [None if pd.isna(x) else int(x) for x in hist["x_lo"]],
+                 "sp125": [None if pd.isna(x) else round(float(x), 2) for x in sp.rolling(125).mean().reindex(hist.index)],
+                 "vix50": [None if pd.isna(x) else round(float(x), 2) for x in vix.rolling(50).mean().reindex(hist.index)]},
         "reddit": hype.head(30)[["ticker", "name", "rank", "mentions", "upvotes", "mentions_24h_ago", "rank_24h_ago"]]
                       .to_dict("records") if len(hype) else [],
     }

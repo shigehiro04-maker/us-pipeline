@@ -102,6 +102,7 @@ SHORT = {
     "セクターローテーション": "日米の相場局面と主導業種", "日米リードラグ予想": "米国業種ETFから今日の東京の業種を予想",
     "日経225 入れ替え予想": "採用・除外の候補とウエート", "寄り前ギャップ": "翌朝の候補と試験運用の記録",
     "業種モメンタム": "上位業種と試験運用の記録", "ADR": "前日比の大きいADRと日本企業ADRの東証比", "ドル円動向": "ドル円の妥当水準と方向感",
+    "センチメント": "市場の心理（恐怖〜強欲）とニュースの強気・弱気",
 }
 
 
@@ -503,6 +504,26 @@ def heatmap_card():
         return ""
     return card("./heatmap.html", "ヒートマップ", "時価総額上位500・NYSE・NASDAQ を業種×銘柄で一覧。色＝騰落率、大きさ＝時価総額／売買代金",
                 foot=f"更新 {mtime(f)}")
+
+
+def sentiment_card():
+    """センチメント（sentiment/make_sentiment.py が作る sentiment.html）へのカード。市場の心理（0〜100）と前日・1週間前（2026-12-21）"""
+    f = SITE / "sentiment.html"
+    if not f.exists():
+        return ""
+    desc, big, rest = "市場の心理（Fear & Greed 風）と、ニュース見出し・決算の文章の強気/弱気ランキング", None, ""
+    try:
+        S = json.load(open(SITE / "sentiment_summary.json", encoding="utf-8"))
+        cls = lambda v: "u" if v > 55 else "d" if v < 45 else ""
+        t = S["total"]
+        big = ("市場の心理", f'{t:.0f} {S["label"]}', cls(t))
+        for k in ("前日", "1週間前"):
+            v = (S.get("prev") or {}).get(k)
+            if v is not None:
+                rest += f'<span>{k} <b class="{cls(v)}">{v:.0f}</b></span>'
+    except Exception:
+        pass
+    return card("./sentiment.html", "センチメント", desc, big, rest, f"更新 {mtime(f)}")
 
 
 def adr_card():
@@ -1135,7 +1156,7 @@ def main():
             .replace("__STOCKCARDS__", kessan_card() + "\n" + stock_cards(rows))
             .replace("__MARKET__", group("市場全体を見る", "指数・業種・需給の地合い",
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
-                                         jukyu_card(), valuation_card(), adr_card()))   # 米国株版: 日本固有のボード（日経225・寄り前ギャップ・業種モメンタム・リードラグ）は無い
+                                         sentiment_card(), jukyu_card(), valuation_card(), adr_card()))   # 米国株版: 日本固有のボード（日経225・寄り前ギャップ・業種モメンタム・リードラグ）は無い
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替の方向感", usd)))
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)

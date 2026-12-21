@@ -37,6 +37,7 @@ step "チャート形状検索"         "$PY" make_pattern_page.py
 step "売買シグナル"            "$PY" make_signal_dashboard.py
 step "業績ダッシュボード"        "$PY" make_company_dashboards.py
 step "会社情報（従業員・同業他社）" "$PY" "$HOME/株分析/make_company_links.py" --market us
+step "センチメント（ページ・銘柄ごとの要約）" "$PY" sentiment/make_sentiment.py   # データはクラウドの us_sentiment.yml（2026-12-21）
 step "株式分析ダッシュボード"     "$PY" make_one_screen.py
 step "ヒートマップ"            "$PY" ヒートマップ/make_heatmap.py
 step "マーケット概況"         "$PY" make_market.py
