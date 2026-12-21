@@ -10,6 +10,19 @@ SD = ROOT / "data" / "sentiment"
 SITE = Path(os.environ["SENT_OUT"]) if os.environ.get("SENT_OUT") else ROOT / "data" / "charts"
 PER = SD / "per"; PER.mkdir(parents=True, exist_ok=True)
 
+# ページの設定（型 sentiment_template.html は東証版と共通）
+CFG = {"key": "us", "reddit": True, "md": True, "idx": "S&P500", "erLabel": "決算発表文", "mdLabel": "MD&A",
+       "groups": [["all", "すべて"], ["sp500", "S&P500"], ["ndx", "NASDAQ100"], ["dow", "NYダウ"], ["sox", "SOX指数"]],
+       "note": ("<b>市場の心理</b>：CNN の Fear &amp; Greed Index と同じ考え方で、S&amp;P500・VIX・CBOE のプット/コール比・HYG（ハイイールド債）・"
+                "IEF（米国債7〜10年）・SPY の無料データから自前で計算した指数です（CNN の値そのものではありません）。新高値・新安値と50日線より上の割合は "
+                "S&amp;P500 採用銘柄の日足から数えています。<br>"
+                "<b>ニュース</b>：Google ニュースの見出しだけ（本文は取っていません）を金融向けの言語モデル FinBERT で −1（弱気）〜＋1（強気）に点数化し、"
+                "直近7日で平均しました。前週比は7〜13日前の平均との差。S&amp;P500・NASDAQ100・NYダウ・SOX の採用銘柄は毎日、それ以外は週1回の更新です。"
+                "見出しの内容が銘柄と関係ない・言い回しが曖昧なときは点数が外れることがあります。<br>"
+                "<b>決算の文章</b>：SEC EDGAR の決算発表文（8-K 添付 99.1）と 10-Q・10-K の「経営者による説明（MD&amp;A）」を文ごとに FinBERT で"
+                "点数化した平均（論調）。変化は前回の同じ種類の書類との差です。<br>"
+                "<b>Reddit の話題</b>：ApeWisdom の集計（Reddit の主な株式板での言及数・賛成数、直近24時間）。強気・弱気の区別はなく、話題になっている度合いです。")}
+
 
 def jload(p, d=None):
     try: return json.load(open(p, encoding="utf-8"))
@@ -74,8 +87,8 @@ def main():
                    {"tp": (d.get("top_pos") or [None])[0], "tn": (d.get("top_neg") or [None])[0]} for d in fl["docs"]]},
                "mkt": {"total": mk.get("total"), "label": mk.get("label"), "asof": mk.get("asof")}}
         json.dump(per, open(PER / f"{c}.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    data = {"mkt": mk, "rows": rows, "rd_date": rd_date, "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M")}
-    tmpl = (HERE / "sentiment_template.html").read_text(encoding="utf-8")
+    data = {"mkt": mk, "rows": rows, "rd_date": rd_date, "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M"), "cfg": CFG}
+    tmpl = (HERE / "sentiment_template.html").read_text(encoding="utf-8").replace("__SITE__", "米国株分析")
     head = ""
     try:
         sys.path.insert(0, str(ROOT)); import make_home

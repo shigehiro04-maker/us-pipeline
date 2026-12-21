@@ -154,10 +154,23 @@ def main():
             "vix": "VIX（S&P500 の予想変動率）とその50日平均の比。VIX が平均より高いほど恐怖。",
             "junk": "ハイイールド債（HYG）と米国債（IEF）の20日騰落率の差。低格付け債が買われるほど強欲。",
             "safe": "株（SPY）と米国債（IEF）の20日騰落率の差。株が債券より上がるほど強欲、債券に逃げるほど恐怖。"}
+    # 材料ごとのグラフ（ページの型が読む。s は hist の中の系列名）
+    charts = {
+        "momentum": {"lines": [{"s": "sp", "c": "fg"}, {"s": "sp125", "c": "mut", "dash": 1}], "leg": "━ S&P500　┅ 125日移動平均"},
+        "hilo": {"lines": [{"s": "hi", "c": "up", "bar": 1}, {"s": "lo", "c": "dn", "bar": 1, "neg": 1}], "ref": 0, "refl": "0",
+                 "leg": "上：52週高値の数　下：52週安値の数"},
+        "above50": {"lines": [{"s": "r.above50", "c": "fg"}], "ref": 50, "refl": "50%", "lo": 0, "hi": 100, "u": "%",
+                    "leg": "━ 50日線より上の銘柄の割合"},
+        "putcall": {"lines": [{"s": "r.putcall", "c": "fg"}], "ref": "avg", "d": 2, "leg": "━ P/C比の5日平均　┅ 1年平均"},
+        "vix": {"lines": [{"s": "vix", "c": "fg"}, {"s": "vix50", "c": "mut", "dash": 1}], "leg": "━ VIX　┅ 50日移動平均"},
+        "junk": {"lines": [{"s": "r.junk", "c": "fg", "mul": 100}], "ref": 0, "refl": "0", "d": 1, "u": "pt",
+                 "leg": "━ HYG−IEF の20日騰落率の差"},
+        "safe": {"lines": [{"s": "r.safe", "c": "fg", "mul": 100}], "ref": 0, "refl": "0", "d": 1, "u": "pt",
+                 "leg": "━ SPY−IEF の20日騰落率の差"}}
     comp = []
     for k in names:
         v = L.get(f"s_{k}")
-        comp.append({"k": k, "t": names[k], "desc": desc[k], "s": None if pd.isna(v) else round(float(v), 1),
+        comp.append({"k": k, "t": names[k], "desc": desc[k], "chart": charts[k], "s": None if pd.isna(v) else round(float(v), 1),
                      "lab": label(v), "raw": fmt[k](L[f"r_{k}"]) if not pd.isna(L[f"r_{k}"]) else "—",
                      "spark": [None if pd.isna(x) else round(float(x), 1) for x in hist[f"s_{k}"].iloc[-120:]]})
     hype = reddit_hype()
