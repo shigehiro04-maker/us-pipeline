@@ -39,6 +39,9 @@ if [ -s tickers/missing_prices.txt ]; then
   "$PY" us_fetch_stocks.py --init --skip-existing > /dev/null 2>&1 || note "新規銘柄の株価取得に失敗"
 fi
 
+# 1b) 株価の点検と修正（分割の調整漏れ・0以下の株価。結果は fundamentals/verify/price_fix.csv。2026-12-22）
+"$PY" us_check_prices.py >> logs/price_check.log 2>&1 || note "株価の点検に失敗（logs/price_check.log）"
+
 FLOG="logs/fundamentals_$(date +%F).log"
 # 2) 業種・会社概要・株数・空売り・大株主・決算予定日
 if [ "$(date +%u)" = "3" ] || [ "$1" = "--weekly" ]; then
@@ -88,6 +91,9 @@ bash "$DIR/主要指数/run_indices.sh" || note "主要指数ダッシュボー�
 # 3g) AI予想（機械学習・時系列AIで全銘柄と主要指数の翌営業日〜3か月先。SEC・FINRA の材料も更新。約15分。2026-12-22）
 #     主要指数（3e）の後、ボード一式（スクリーニング・ダッシュボード）の前。詳細は logs/ai_yosou_daily.log。
 bash "$HOME/株分析/AI予想/run_daily_ai.sh" us
+
+# 3h) 決算を SEC の公式データで点検し、Yahoo にまだ無い期を補い、誤りを直す（3g が更新した sec.parquet を使う。約1分。2026-12-22）
+"$PY" us_sec_fill.py --fetch >> "$FLOG" 2>&1 || note "SEC での決算の点検・補完に失敗（$FLOG）"
 
 # 4) ボード一式（通信なし・約8分）。出力は data/charts/
 bash "$DIR/run_site.sh" || note "ボードの作成に失敗（logs/site_*.log）"

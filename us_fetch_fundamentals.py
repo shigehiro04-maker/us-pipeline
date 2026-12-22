@@ -226,9 +226,18 @@ def parse_payload(payload):
     return out
 
 
-def year_metrics(rec, prev):
-    revenue = num(first(rec, "TotalRevenue", "OperatingRevenue"))
-    op = num(first(rec, "OperatingIncome", "TotalOperatingIncomeAsReported"))
+def year_metrics(rec, prev, reported=True):
+    # 営業利益は会社が発表した値（TotalOperatingIncomeAsReported）。Yahoo の OperatingIncome は減損・リストラ費用などを
+    # 除いた独自の値で、SEC の値と合うのは54%だけだった（発表値は93%。2026-12-22）。発表値の無い会社は従来の値。
+    revenue, core = num(rec.get("TotalRevenue")), num(rec.get("OperatingRevenue"))
+    if revenue is None:
+        # 総売上高（TotalRevenue）が無い会社が約1割ある。OperatingRevenue は一部の売上を含まないことがある（ADSK は約6%少ない）
+        # ので、「売上総利益＋売上原価」が作れて、営業収益と大きく離れていなければそちらを使う（SEC の売上高と一致。2026-12-22）
+        g, k = num(rec.get("GrossProfit")), num(rec.get("CostOfRevenue"))
+        tot = g + k if g is not None and k is not None else None
+        revenue = tot if tot is not None and (core is None or (core and 0.7 <= tot / core <= 1.4)) else core
+    op = num(first(rec, *(("TotalOperatingIncomeAsReported", "OperatingIncome") if reported
+                          else ("OperatingIncome", "TotalOperatingIncomeAsReported"))))
     net = num(first(rec, "NetIncomeCommonStockholders", "NetIncome"))
     assets = num(rec.get("TotalAssets"))
     equity = num(first(rec, "StockholdersEquity", "TotalEquityGrossMinorityInterest"))
@@ -361,16 +370,30 @@ def build_rows(meta, parsed, price, fx, sq, years):
     dates = sorted((d for d, r in annual.items() if any(k in r for k in PL_KEYS)), reverse=True)
     head = {"コード": meta["code"], "銘柄名": meta["name"], "市場": meta["market"], "業種": meta["sector"]}
     by_year = []
+    # 発表値と Yahoo の値が年によって混ざると増益率が狂うので、直近2期とも発表値があるときだけ発表値を使う
+    use_rep = lambda t, ds: all(t[d].get("TotalOperatingIncomeAsReported") is not None or t[d].get("OperatingIncome") is None for d in ds)
+    rep_y = use_rep(annual, dates[:2])
     for i, d in enumerate(dates[:years]):
         prev = annual.get(dates[i + 1]) if i + 1 < len(dates) else None
         row = dict(head, 決算期=d)
-        row.update(year_metrics(annual[d], prev))
+        row.update(year_metrics(annual[d], prev, rep_y))
         by_year.append(row)
+    # Yahoo の EPS の誤り（TTD は 0.94 が 91.0、赤字なのにプラスなど）は「純利益÷株数」に直す。
+    # 株数が大きく増えた年は期中平均で割った EPS と違って当然なので、前の年からの株数の変化が小さい年だけ
+    for i, r in enumerate(by_year):
+        e, n = div(r["当期純利益"], r["発行済株式数"]), r["発行済株式数"]
+        p = by_year[i + 1]["発行済株式数"] if i + 1 < len(by_year) else None
+        if not e or r["EPS"] is None or meta.get("adr"):
+            continue
+        flip = r["EPS"] * e < 0 and abs(r["EPS"]) > 0.05 and abs(e) > 0.05
+        far = r["EPS"] * e > 0 and not 0.2 <= r["EPS"] / e <= 5 and abs(r["EPS"] - e) > 0.5 and p and 0.67 <= n / p <= 1.5
+        if flip or far:
+            r["EPS"] = rnd(e)
 
     q = parsed.get("quarterly") or {}
     by_q = []
     for d in sorted((d for d, r in q.items() if any(k in r for k in PL_KEYS)), reverse=True):
-        m = year_metrics(q[d], None)
+        m = year_metrics(q[d], None, rep_y)
         r = dict(head, 四半期末=d)
         r.update({k: m.get(k) for k in QUARTER_COLS if k in m})
         by_q.append(r)
@@ -387,11 +410,17 @@ def build_rows(meta, parsed, price, fx, sq, years):
 
     # 時価総額 ＝ 終値 × いまの株数（全種類合計・ADR換算）。Yahoo の時価総額と30%以上違えば Yahoo の値を使う
     cur = (num(sq.get("発行済株式数(全種類)")) or num(sq.get("発行済株式数"))) if sq else None
+    cur = cur / split_after(meta) if cur else cur
     shares = cur or latest["発行済株式数"]
     adr = bool(meta.get("adr"))
     src = "自前"
     mcap = close * shares if (close and shares) else None
     ymcap = num(trailing.get("MarketCap", (None, None))[1])   # USD
+    # Yahoo の時価総額は決算を取った日の値で、何週間も前のことがある。そのまま比べると、株価が大きく動いた銘柄ほど
+    # 古い時価総額に置き換わる（CSCO など335銘柄。2026-12-22）ので、その日の株価からいまの株価への変化を掛けてから比べる
+    if ymcap and close:
+        then = close_on(meta["code"], str(trailing["MarketCap"][0])[:10])
+        ymcap = ymcap * close / then if then else None
     if ymcap and (mcap is None or not (0.7 <= mcap / ymcap <= 1.43)):
         mcap, src = ymcap, "Yahoo時価総額"
     # PER・PBR・PSR・配当利回りは「時価総額 ÷ 会社全体の数字」で計算する。
@@ -481,6 +510,47 @@ def last_price(code):
         return None
 
 
+_FOUND = None
+
+
+def split_after(meta):
+    """株数（週1回の取得）を取った日より後の分割で、株価が何倍になったか。us_check_prices.py の台帳から。無ければ 1"""
+    global _FOUND
+    if _FOUND is None:
+        _FOUND = {}
+        p = BASE / "data" / "splits_found.csv"
+        if p.exists():
+            with open(p, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    _FOUND.setdefault(r["コード"], []).append((r["権利落ち日"], float(r["株価の倍率"])))
+    p = OUT_DIR / "raw_profile" / f"{meta['yahoo']}.json"
+    if meta["code"] not in _FOUND or not p.exists():
+        return 1.0
+    got = dt.date.fromtimestamp(p.stat().st_mtime).isoformat()
+    k = 1.0
+    for d, f in _FOUND[meta["code"]]:
+        if d >= got:
+            k *= f
+    return k
+
+
+def close_on(code, day):
+    """data/prices/<code>.csv の day 以前で最後の終値（分割調整済み）。無ければ None"""
+    p = PRICES_DIR / f"{code}.csv"
+    if not p.exists():
+        return None
+    last = None
+    with open(p, encoding="utf-8") as f:
+        for r in csv.reader(f):
+            if not r or r[0] == "date":
+                continue
+            if r[0] > day:
+                break
+            last = r[4]
+    v = num(last or None)
+    return v if v and v > 0 else None
+
+
 def load_fx(ccys):
     """1USD = 何<通貨> か。Yahoo の為替（<通貨>=X）の直近終値"""
     fx = {}
@@ -516,7 +586,12 @@ def is_due(prev_row, raw_path):
     age = time.time() - raw_path.stat().st_mtime
     if age < 5 * 86400:
         return False
-    last_q = prev_row.get("最新四半期") or prev_row.get("決算期") or ""
+    # 表の最新四半期は us_sec_fill.py が SEC から足した期のことがあるので、Yahoo の元データの最新四半期で判断する
+    try:
+        p = parse_payload(json.loads(raw_path.read_text()))
+        last_q = max((d for d, r in (p["quarterly"] or p["annual"]).items() if any(k in r for k in PL_KEYS)), default="")
+    except (OSError, ValueError):
+        return True
     try:
         d = dt.date.fromisoformat(last_q)
     except ValueError:
@@ -618,6 +693,9 @@ def main():
     write_csv(OUT_DIR / "fundamentals_by_year.csv", by_year_all, BY_YEAR_COLS)
     write_csv(OUT_DIR / "fundamentals_latest.csv", sorted(latest_all, key=lambda r: r["コード"]), LATEST_COLS)
     write_csv(OUT_DIR / "fundamentals_by_quarter.csv", q_all, QUARTER_COLS)
+    if not a.codes:   # 直近の年度に総売上高が無い会社（us_sec_fill.py が SEC の売上高で確かめる）
+        nt = sorted(c for c, p in parsed_all.items() if p["annual"] and p["annual"][max(p["annual"])].get("TotalRevenue") is None)
+        (OUT_DIR / "no_total_revenue.json").write_text(json.dumps(nt))
     if not a.codes:
         write_csv(OUT_DIR / "failed.csv", failed, ["コード", "銘柄名", "理由"])
 

@@ -14,6 +14,7 @@ step() {   # step 名前 コマンド…   失敗しても次へ進む（失敗�
   echo "===== $(date '+%T') $name" >> "$LOG"
   "$@" >> "$LOG" 2>&1 || echo "[$(date '+%F %T')] ボード作成: ${name}に失敗（$LOG）" >> logs/run_daily.log
 }
+step "決算の点検・補完（SEC、保存済みのデータ）" "$PY" us_sec_fill.py
 step "事業概要（日本語）"      "$PY" us_biz_ja.py
 step "銘柄・業種・換算データ"   "$PY" us_prepare_site.py
 step "ベータ"                 "$PY" compute_beta.py
@@ -43,5 +44,6 @@ step "ヒートマップ"            "$PY" ヒートマップ/make_heatmap.py
 step "マーケット概況"         "$PY" make_market.py
 step "ADR（前日比・東証比）"     "$PY" make_adr.py
 step "S&P500 の利益（東証版の相場の四季で使用）" "$PY" us_sp500_eps.py
+step "全銘柄データの点検"      "$PY" data_check.py
 step "トップ画面"              "$PY" make_home.py
 echo "===== $(date '+%T') 完了" >> "$LOG"
