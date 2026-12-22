@@ -312,6 +312,49 @@ LATEST_COLS = [
 ]
 
 
+DUP_KEYS = ("売上高", "売上原価", "営業利益", "税引前利益", "当期純利益")
+
+
+def fix_duplicate_year(by_year, by_q):
+    """Yahoo が直近の年度の欄に前年の損益をそのまま入れている銘柄を、四半期の表の値で直す（2026-12-22。例：SIM）。
+    対象は、純利益を含む3項目以上が前年とほぼ同じ（差 0.02% 以内）で、総資産は前年と違う銘柄だけ
+    （年間と四半期の合計が違うだけの銘柄は、四半期側の誤りや修正再表示のことが多いので触らない）。
+    年間の値は、期末の四半期の欄がほかの四半期の平均の2.5倍を超えるとき（年間の累計が入っている）はその欄、
+    それ以外は4四半期がそろっているときの合計。どちらでも決められないときは何もしない。"""
+    if len(by_year) < 2:
+        return False
+    a, b = by_year[0], by_year[1]
+    same = [k for k in DUP_KEYS if a.get(k) and b.get(k) and abs(a[k] - b[k]) <= abs(b[k]) * 2e-4]
+    if len(same) < 3 or "当期純利益" not in same or a.get("総資産") == b.get("総資産"):
+        return False
+    end = a["決算期"]
+    qs = {r["四半期末"]: r for r in by_q}
+    q4 = qs.get(end)
+    if not q4 or not q4.get("売上高") or q4.get("当期純利益") is None:
+        return False
+    others = [r["売上高"] for d, r in qs.items() if d != end and r.get("売上高")]
+    if len(others) >= 2 and q4["売上高"] > 2.5 * sum(others) / len(others):
+        val = {k: q4.get(k) for k in DUP_KEYS}
+    else:
+        ds = [d for d in sorted(qs, reverse=True) if d <= end][:4]
+        mon = lambda d: int(d[:4]) * 12 + int(d[5:7])
+        if len(ds) < 4 or mon(ds[0]) - mon(ds[3]) != 9:
+            return False
+        val = {k: (None if any(qs[d].get(k) is None for d in ds) else sum(qs[d][k] for d in ds))
+               for k in DUP_KEYS}
+        if val["売上高"] is None or val["当期純利益"] is None:
+            return False
+    a.update(val)
+    a["売上総利益"] = a["売上高"] - a["売上原価"] if a["売上原価"] is not None else None
+    a["売上総利益率(%)"] = rnd(div(a["売上総利益"], a["売上高"], 100))
+    a["営業利益率(%)"] = rnd(div(a["営業利益"], a["売上高"], 100))
+    a["EPS"] = rnd(div(a["当期純利益"], a.get("発行済株式数")))
+    a["特別損益前純利益"] = None
+    # EBITDA も前年の値なので計算し直す（減価償却費は年間の値が正しい。SIM は会社発表の 6,446百万ペソと一致）
+    a["EBITDA"] = a["営業利益"] + a["減価償却費"] if a["営業利益"] is not None and a.get("減価償却費") else None
+    return True
+
+
 def build_rows(meta, parsed, price, fx, sq, years):
     annual = parsed.get("annual") or {}
     trailing = parsed.get("trailing") or {}
@@ -334,6 +377,8 @@ def build_rows(meta, parsed, price, fx, sq, years):
 
     if not by_year:
         return [], None, by_q
+    if fix_duplicate_year(by_year, by_q):
+        log(f"{meta['code']}: 直近の年度が前年と同じ値だったため、四半期の表の値に直しました（{by_year[0]['決算期']}）")
     latest = by_year[0]
     close = price[1] if price else None
     ccy = latest["通貨"] or "USD"
