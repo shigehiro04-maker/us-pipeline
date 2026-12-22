@@ -85,6 +85,10 @@ bash "$DIR/主要指数/run_indices.sh" || note "主要指数ダッシュボー�
 #     ニュース・決算の文章はクラウドの us_sentiment.yml が別に作る（2026-12-21）
 "$PY" sentiment/fetch_market_sentiment.py >> logs/sentiment_market.log 2>&1 || note "市場の心理の計算に失敗（logs/sentiment_market.log。前回の値で作る）"
 
+# 3g) AI予想（機械学習・時系列AIで全銘柄と主要指数の翌営業日〜3か月先。SEC・FINRA の材料も更新。約15分。2026-12-22）
+#     主要指数（3e）の後、ボード一式（スクリーニング・ダッシュボード）の前。詳細は logs/ai_yosou_daily.log。
+bash "$HOME/株分析/AI予想/run_daily_ai.sh" us
+
 # 4) ボード一式（通信なし・約8分）。出力は data/charts/
 bash "$DIR/run_site.sh" || note "ボードの作成に失敗（logs/site_*.log）"
 

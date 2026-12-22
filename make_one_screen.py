@@ -258,6 +258,14 @@ def build(code, T):
         an["pc"] = "USD"
     else:
         an = None
+    # AI予想（AI予想/aip_page.py → data/ai_yosou/per/<コード>.json。2026-12-21）
+    ai = None
+    try:
+        p = BASE / "data" / "ai_yosou" / "per" / f"{code}.json"
+        if p.exists():
+            ai = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        ai = None
     # センチメント（sentiment/make_sentiment.py → data/sentiment/per/<コード>.json。2026-12-21 追加）
     sn = None
     try:
@@ -266,7 +274,7 @@ def build(code, T):
             sn = json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         sn = None
-    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T), sn=sn,
+    return dict(info=info, px=px, fy=fy, extra=extra, kb=kb, srow=T["sigrows"].get(code), smeta=T["sigmeta"], jk=jk, val=vl, shape=shape, an=an, co=co_block(code, T), sn=sn, ai=ai,
                 gen=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
 
 
