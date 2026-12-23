@@ -28,8 +28,6 @@ step "スコア（標準）"          "$PY" analyze_fundamentals.py --no-excel
 step "スコア（金融を除く）"     "$PY" analyze_fundamentals.py --no-financial-safety --no-excel --out fundamentals/analysis_nofin
 step "スクリーニング"          "$PY" make_fundamental_dashboard.py --src fundamentals/analysis_nofin/dashboard_data.json \
                                  --out data/charts/fundamentals.html --title "米国株スクリーニング" --badge "金融の安全性・収益性は評価しない"
-step "スクリーニング（かんたん）" "$PY" make_fundamental_simple.py --src fundamentals/analysis_nofin/dashboard_data.json \
-                                 --out data/charts/fundamentals_simple.html --full-url fundamentals.html
 step "理論株価"               "$PY" 理論株価/valuation.py
 step "理論株価（はっしゃん式）"  "$PY" 理論株価/hashang_metrics.py
 step "理論株価（ページ）"       "$PY" 理論株価/report_valuation.py
