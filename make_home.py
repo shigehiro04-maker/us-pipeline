@@ -1176,6 +1176,9 @@ def main():
                                          "" if has_heat else heatmap_card(), "" if has_idx else indices_card(),
                                          sentiment_card(), ai_card(), jukyu_card(), valuation_card(), adr_card()))   # 米国株版: 日本固有のボード（日経225・寄り前ギャップ・業種モメンタム・リードラグ）は無い
             .replace("__MACRO__", group("マクロ・為替", "金利差・為替の方向感", usd)))
+    # 銘柄一覧にまとめたカードを外し、入口・並び・アイコンを付ける（2026-12-23。元の体裁に戻すときはこの2行を消す）
+    import home_layout
+    page = home_layout.apply(page)
     if PREVIEW:
         Path(PREVIEW).parent.mkdir(parents=True, exist_ok=True)
         Path(PREVIEW).write_text(page.replace('href="./', 'href="' + SITE.as_uri() + '/').replace('src="./', 'src="' + SITE.as_uri() + '/'), encoding="utf-8")

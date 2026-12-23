@@ -45,5 +45,7 @@ step "マーケット概況"         "$PY" make_market.py
 step "ADR（前日比・東証比）"     "$PY" make_adr.py
 step "S&P500 の利益（東証版の相場の四季で使用）" "$PY" us_sp500_eps.py
 step "全銘柄データの点検"      "$PY" data_check.py
+step "銘柄一覧"              "$PY" make_listing.py             # 各ページの一覧表を1つにまとめたページ（2026-12-23）
 step "トップ画面"              "$PY" make_home.py
+step "古い一覧ページの転送"     "$PY" make_listing.py --redirect  # チャート一覧・監視銘柄など6ページ → 銘柄一覧
 echo "===== $(date '+%T') 完了" >> "$LOG"
