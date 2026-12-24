@@ -1,6 +1,6 @@
 """理論株価のダッシュボード data/charts/valuation.html と、トップ画面のカード用 valuation_summary.json を作る。
 valuation.py の結果（fundamentals/valuation.csv・理論株価/data/meta.json）を読むだけ。通信なし・数秒。
-見た目は需給分析と共通（需給分析/jukyu_style.css を読み込む）。ページ本体は valuation_page.html。"""
+見た目は需給分析と共通（需給分析/jukyu_style.css を読み込む）。ページ本体は valuation_template.html（両版で同じファイル）。"""
 from __future__ import annotations
 
 import json
@@ -34,7 +34,7 @@ FIELDS = [
     ("cfcf", "計算_DCF_FCF(億円)"), ("cfs", "計算_DCF_FCFの基準"), ("cev", "計算_DCF_事業価値(億円)"), ("cnd", "計算_純有利子負債(億円)"),
     ("csh", "計算_株数(百万株)"), ("cd0", "計算_DDM_配当(円)"), ("cpo", "計算_配当性向(%)"), ("ceb", "計算_EBITDA(億円)"),
     ("cer", "計算_自己資本比率(%)"), ("crt", "計算_割引評価率"),
-    ("che", "計算_はっしゃん_EPS"), ("chr", "計算_はっしゃん_ROA(%)"), ("clv", "計算_レバレッジ補正"), ("ckj", "計算_経常利益(億円)"),
+    ("pm2", "PBR法のPER"), ("hbps", "計算_はっしゃん_BPS"), ("hbe", "計算_はっしゃん_BPSの期末"), ("hks", "計算_はっしゃん_利益の出所"), ("che", "計算_はっしゃん_EPS"), ("chr", "計算_はっしゃん_ROA(%)"), ("clv", "計算_レバレッジ補正"), ("ckj", "計算_経常利益(億円)"),
     ("ctg", "計算_RIM_目標ROE(%)"), ("cex", "計算_除外した手法"), ("epsv", "予想EPS"), ("epss", "予想EPSの出所"), ("hmed", "自社過去PBR(中央値)"), ("anc", "自社PBR基準の株価"),
     ("h", "はっしゃん式"), ("hcap", "はっしゃん式_上限"), ("ha", "はっしゃん式_資産価値"), ("hb", "はっしゃん式_事業価値"), ("hr", "はっしゃん式_リスク評価率"),
     ("mean", "理論株価_平均値"), ("mode", "理論株価_最頻値"), ("mode_n", "最頻値の手法数"), ("sd", "理論株価_標準偏差"), ("cv", "変動係数(%)"),
@@ -72,7 +72,7 @@ def main() -> int:
     if hmf.exists():
         hm = pd.read_csv(hmf, dtype={"コード": str}, low_memory=False)
         d = d.merge(hm[["コード"] + [c for _, c in HM_FIELDS if c in hm.columns]], on="コード", how="left")
-    for _, c in HM_FIELDS:
+    for _, c in FIELDS + HM_FIELDS:
         if c not in d.columns:
             d[c] = None
     FIELDS_ALL = FIELDS + HM_FIELDS
@@ -95,12 +95,10 @@ def main() -> int:
 
     css = (BASE / "需給分析" / "jukyu_style.css").read_text(encoding="utf-8")
     css += (DIR / "valuation_extra.css").read_text(encoding="utf-8")
-    page = (DIR / "valuation_page.html").read_text(encoding="utf-8")
+    page = (DIR / "valuation_template.html").read_text(encoding="utf-8")
+    page = page.replace("/*US*/0", "1", 1)   # 画面のひな形は両版で同じファイル。1＝米国版
     # 米国株版：理論株価は4手法（PER・PBR・DCF・DDM）の中央値。はっしゃん式・RIM・東洋経済式は参考表示（valuation.py の US_EXCLUDE）
     page = page.replace("7手法", "4手法")
-    page = page.replace("['h','はっしゃん式','資産価値＋事業価値']", "['h','はっしゃん式（参考）','資産価値＋事業価値。日本株向けのため理論株価には含めない']")
-    page = page.replace("['rim','RIM','BPS＋残余利益']", "['rim','RIM（参考）','BPS＋残余利益。理論株価には含めない']")
-    page = page.replace("['tk','東洋経済式','BPS＋3〜5期分の超過利益（四季報）']", "['tk','東洋経済式（参考）','BPS＋超過利益（四季報）。理論株価には含めない']")
     page = page.replace("<h2>計算のしくみ</h2>", "<h2>計算のしくみ</h2><p>米国株版の理論株価は <b>PER法・PBR法・DCF法・DDM の4手法</b>の中央値です。"
                         "はっしゃん式・RIM・東洋経済式は日本株向けの考え方（ROEが業種平均へ戻る前提・日本の評価慣行）で、"
                         "高い利益率が長く続く米国の大型株を一律に低く出すため、参考として表示するだけにしています（2026-11-27 から）。</p>", 1)

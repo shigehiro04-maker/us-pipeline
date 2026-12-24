@@ -176,6 +176,9 @@ def load() -> pd.DataFrame:
     y = pd.read_csv(FUND / "site_usd" / "fundamentals_by_year.csv", dtype={"コード": str}, low_memory=False)
     y = y.sort_values(["コード", "決算期"], ascending=[True, False])
     y["fcf"] = num(y["フリーCF"]).fillna(num(y["営業CF"]) + num(y["投資CF"]))
+    # Yahoo に設備投資の額が無い期は、フリーCF に営業CF がそのまま入っている（約5%。例: 日本航空でDCF法が株価の12倍に出た）→ 営業CF＋投資CF
+    fcf_bad = (num(y["フリーCF"]) == num(y["営業CF"])) & (num(y["投資CF"]) < 0)
+    y["fcf"] = y["fcf"].where(~fcf_bad, num(y["営業CF"]) + num(y["投資CF"]))
     f3 = y.groupby("コード").head(3).groupby("コード")["fcf"].agg(["mean", "count"])
     d = d.merge(f3.rename(columns={"mean": "FCF3期平均", "count": "FCF期数"}), left_on="コード",
                 right_index=True, how="left")
@@ -198,7 +201,7 @@ def load() -> pd.DataFrame:
         a_ = a_[(a_.get("EPS予想通貨", "USD").fillna("USD") == "USD")]
         a_ = a_.rename(columns={"今期EPS予想": "予想EPS(Yahoo)", "来期EPS予想": "来期予想EPS(Yahoo)",
                                 "今期EPS予想人数": "アナリスト数", "取得日": "Yahoo取得日"})
-        d = d.merge(a_[["コード", "予想EPS(Yahoo)", "来期予想EPS(Yahoo)", "アナリスト数", "Yahoo取得日"]], on="コード", how="left")
+        d = d.merge(a_[["コード", "予想EPS(Yahoo)", "来期予想EPS(Yahoo)", "アナリスト数", "Yahoo取得日", "目標株価_平均"]], on="コード", how="left")
         for c in ("予想EPS(Yahoo)", "アナリスト数", "来期予想EPS(Yahoo)"):
             d[c] = num(d[c])
     elif fy_.exists():
@@ -383,7 +386,8 @@ def build() -> tuple[pd.DataFrame, dict]:
     rf, rf_src = risk_free()
     gT = P["g_term"]
     d = load()
-    ss = sector_stats(d)
+    # 米国には会社予想EPSが無いので、業種の予想PERはアナリスト予想で測る（以前は全業種で空だった）
+    ss = sector_stats(d.assign(**{"予想EPS(円)": d["予想EPS(円)"].fillna(d["予想EPS(Yahoo)"].where(d["アナリスト数"].fillna(0) >= 1))}))
     d = d.join(ss, on="業種")
     px = d["株価"]
     sh = d["発行済株式数"].where(d["発行済株式数"] > 0)
@@ -422,6 +426,11 @@ def build() -> tuple[pd.DataFrame, dict]:
         # 逆に Yahoo の前期EPSと実績EPSが1.8倍以上ずれる銘柄は、分割の反映もれなどで基準が違うので採らない。
         ok_y = ey.notna() & fresh & (d["アナリスト数"].fillna(0) >= 1) & (
             base_e.isna() | ((r_ > 0.33) & (r_ < 3)) | (base_e <= 0) | d["基準一致"])
+        # 米国の予想EPSは買収の償却・減損などを除いた基準。実績EPS（会計基準）と3倍以上違っても、3人以上の予想で、
+        # 目標株価が今の株価と同じ桁・今期と来期の予想がつながっている・PERが普通の範囲なら採る（2026-12-24。例: AMD・ABBV・CVS）
+        tp_, nx_ = num(d["目標株価_平均"]) / px, d["来期予想EPS(Yahoo)"] / ey
+        ok_adj = ~ok_y & (ey > 0) & fresh & (d["アナリスト数"].fillna(0) >= 3) & tp_.between(0.4, 2.5) & nx_.between(0.4, 2.5) & (px / ey).between(3, 200)
+        ok_y = ok_y | ok_adj
         # 採らなかった予想のうち、Yahoo の前期EPSと実績EPSの比が分割比らしい（2・3・4・5・10倍など）ものは注意を出す
         rr_ = (d["前期EPS(Yahoo)"] / d["EPS"]).where(d["基準ずれ"])
         splitlike = pd.Series(False, index=d.index)
@@ -430,6 +439,7 @@ def build() -> tuple[pd.DataFrame, dict]:
         d["基準ずれ"] = splitlike & ey.notna() & ~ok_y
     else:
         ok_y = pd.Series(False, index=d.index)
+        ok_adj = ok_y.copy()
         ey = pd.Series(np.nan, index=d.index)
     eps_f = ey.where(ok_y, eps_jq.where(eps_jq.notna(), d["EPS"]))
     eps_src = np.where(ok_y, "アナリスト予想(Yahoo)", np.where(eps_jq.notna(), "会社予想(J-Quants)", "実績"))
@@ -453,7 +463,16 @@ def build() -> tuple[pd.DataFrame, dict]:
     spike = ok_y & (ey2_ > 0) & (eps_f > 2.5 * ey2_) & (eps_f > 2.5 * d["EPS"].where(d["EPS"] > 0, 0).fillna(0))
     eps_per = eps_f.where(~spike, ey2_)
     d["一時益"] = spike
-    v_per = (eps_per * per_mult).where(eps_per > 0)
+    # 過去・直近のPERは会計基準の実績EPSで測っているので、予想EPSの基準（Yahoo の前期EPS）に換算してから掛ける。換算できない ok_adj は業種の予想PER
+    conv = (d["EPS"] / d["前期EPS(Yahoo)"]).where(ok_y & (d["EPS"] > 0) & (d["前期EPS(Yahoo)"] > 0)).clip(0.05, 1.5)
+    per_fwd = (per_mult * conv.fillna(1.0)).where(own_per.notna() | cur_per.notna(), sec_per)
+    per_fwd = per_fwd.where(~(ok_adj & conv.isna()), sec_per).clip(upper=P["own_per_hi"])
+    # 直近の実績EPSが一時費用で大きく沈んでいる（換算が0.5未満）ときは換算が不安定なので、同じ基準の直近のPER（株価÷Yahoo の前期EPS）を使う
+    cur_adj = (px / d["前期EPS(Yahoo)"]).where(conv < 0.5)
+    cur_adj = cur_adj.where(cur_adj.between(P["own_per_lo"], P["own_per_hi"]))
+    per_fwd = per_fwd.where(~(conv < 0.5), cur_adj.fillna(sec_per))
+    per_basis = np.where(cur_adj.notna(), "直近のPER（一時費用を除く前期EPS）", np.where((conv < 0.5) | (ok_adj & conv.isna()), "業種の予想PER", per_basis))
+    v_per = (eps_per * per_fwd).where(eps_per > 0)
 
     # 2 PBR法：BPS（実績）× 適正PBR。
     #   適正PBR＝自社の過去3期のPBR（期中の平均株価÷期末BPS）の加重平均（3:2:1）。そろわない銘柄は理論PBR（(ROE−g)/(株主資本コスト−g)）
@@ -791,7 +810,8 @@ def build() -> tuple[pd.DataFrame, dict]:
         out[c.replace("理論株価", "乖離率") + "(%)"] = ((out[c] / px - 1) * 100).round(1)
     out["自社過去PER(加重平均)"] = own_per.round(1)
     out["直近PER(実績)"] = cur_per.round(1)
-    out["PER法の倍率"] = per_mult.round(1)
+    out["PER法の倍率"] = per_fwd.round(1)
+    out["PBR法のPER"] = per_mult.round(1)
     out["PER法の基準"] = per_basis
     out["自社過去PBR(加重平均)"] = own_pbr.round(2)
     out["BPS(実績)"] = fbps.round(1)
