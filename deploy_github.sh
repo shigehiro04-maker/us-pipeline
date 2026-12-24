@@ -38,6 +38,7 @@ python3 "$DIR/add_mobile_fix.py" || echo "mobile-fix に失敗（公開は続行
 python3 "$DIR/pc_wide.py" || echo "pc-wide に失敗（公開は続行）"
 python3 "$DIR/ux_fix.py" || echo "ux-fix に失敗（公開は続行）"
 python3 "$DIR/add_live.py" || echo "live（いまの値）の追加に失敗（公開は続行）"
+python3 "$DIR/add_nav.py" || echo "共通メニューの追加に失敗（公開は続行）"
 
 cd "$SITE" || exit 1
 touch .nojekyll
