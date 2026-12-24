@@ -15,6 +15,7 @@ step() {   # step 名前 コマンド…   失敗しても次へ進む（失敗�
   "$@" >> "$LOG" 2>&1 || echo "[$(date '+%F %T')] ボード作成: ${name}に失敗（$LOG）" >> logs/run_daily.log
 }
 step "決算の点検・補完（SEC、保存済みのデータ）" "$PY" us_sec_fill.py
+step "フリーCF の直し（保存済みのデータ）" "$PY" us_capex_fix.py
 step "事業概要（日本語）"      "$PY" us_biz_ja.py
 step "銘柄・業種・換算データ"   "$PY" us_prepare_site.py
 step "ベータ"                 "$PY" compute_beta.py

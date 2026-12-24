@@ -94,6 +94,7 @@ bash "$HOME/株分析/AI予想/run_daily_ai.sh" us
 
 # 3h) 決算を SEC の公式データで点検し、Yahoo にまだ無い期を補い、誤りを直す（3g が更新した sec.parquet を使う。約1分。2026-12-22）
 "$PY" us_sec_fill.py --fetch >> "$FLOG" 2>&1 || note "SEC での決算の点検・補完に失敗（$FLOG）"
+"$PY" us_capex_fix.py --fetch >> "$FLOG" 2>&1 || note "フリーCF の直しに失敗（$FLOG）"
 
 # 4) ボード一式（通信なし・約8分）。出力は data/charts/
 bash "$DIR/run_site.sh" || note "ボードの作成に失敗（logs/site_*.log）"

@@ -177,7 +177,8 @@ def load() -> pd.DataFrame:
     y = y.sort_values(["コード", "決算期"], ascending=[True, False])
     y["fcf"] = num(y["フリーCF"]).fillna(num(y["営業CF"]) + num(y["投資CF"]))
     # Yahoo に設備投資の額が無い期は、フリーCF に営業CF がそのまま入っている（約5%。例: 日本航空でDCF法が株価の12倍に出た）→ 営業CF＋投資CF
-    fcf_bad = (num(y["フリーCF"]) == num(y["営業CF"])) & (num(y["投資CF"]) < 0)
+    fcf_re = y["コード"].isin(set(l.loc[l["業種"].isin(["不動産", "Real Estate"]), "コード"])) if "業種" in l.columns else False   # ほかの業種は us_capex_fix.py が表のほうで直す
+    fcf_bad = (num(y["フリーCF"]) == num(y["営業CF"])) & (num(y["投資CF"]) < 0) & fcf_re
     y["fcf"] = y["fcf"].where(~fcf_bad, num(y["営業CF"]) + num(y["投資CF"]))
     f3 = y.groupby("コード").head(3).groupby("コード")["fcf"].agg(["mean", "count"])
     d = d.merge(f3.rename(columns={"mean": "FCF3期平均", "count": "FCF期数"}), left_on="コード",
