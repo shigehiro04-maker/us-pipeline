@@ -925,7 +925,8 @@ def attach_dividend_quality(d: pd.DataFrame, path: Path, periods: int = YEARS_FO
     d["純有利子負債/EBITDA"] = safe_div(-d["ネットキャッシュ(億円)"] * 1e8,
                                    d["EBITDA"].where(d["EBITDA"] > 0)).round(2)
     # FCF配当性向＝配当総額 ÷ フリーCF。100%以下なら配当を実際のキャッシュで賄えている
-    div_total = d["一株配当"] * d["発行済株式数"]
+    # 1株配当はドル（ADR は現地通貨のこともある）なので、円換算の時価総額×配当利回りで配当総額を出す
+    div_total = d["配当利回り(%)"] / 100 * d["時価総額(億円)"] * 1e8
     d["FCF配当性向(%)"] = (safe_div(div_total, d["フリーCF"].where(d["フリーCF"] > 0)) * 100
                           ).where(d["一株配当"] > 0).round(1)
 
