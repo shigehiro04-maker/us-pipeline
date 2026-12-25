@@ -1576,7 +1576,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw);
   <div class="jz-${zr[1]}"><div class="lbl"><span>空売り比率 <small style="color:var(--mut)">浮動株に対する%</small></span><span class="zt">${zr[2]}</span></div>
   <div class="big">${J.sp!=null?fmt(J.sp,2):'―'}<small>${J.sp!=null?' %':''}</small></div>${track(SP,J.sp)}
   ${ax(SP,[[0,'0'],[5,'5'],[10,'10'],[20,'20'],[30,'30%']])}<div class="jkax2"><span>← 少ない</span><span>多い →</span></div></div>`;
- $('jkf').innerHTML=`<span>空売り残高 <b>${sh(J.si)}株</b>（前回比 ${sg(J.sic,1,'%')}）</span><span>空売り日数 <b>${J.dtc!=null?fmt(J.dtc,1)+'日':'―'}</b></span>`+
+ $('jkf').innerHTML=`<span>空売り残高 <b>${sh(J.si)}株</b>（1か月前比 ${sg(J.sic,1,'%')}）</span><span>空売り日数 <b>${J.dtc!=null?fmt(J.dtc,1)+'日':'―'}</b></span>`+
   `<span>機関保有 <b>${J.inst!=null?fmt(J.inst,1)+'%':'―'}</b></span><span>内部者保有 <b>${J.ins!=null?fmt(J.ins,1)+'%':'―'}</b></span>`+
   (J.memo?`<span>${esc(J.memo)}</span>`:'');
 })();

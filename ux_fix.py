@@ -121,7 +121,7 @@ def jukyu_css(text):
     pcts = [30, 10, 7, 9, 9, 9, 9, 8, 9] if us else [27, 12, 9, 9, 12, 10, 11, 10]
     return (
         "@media (min-width:701px){"
-        "table.rk{table-layout:fixed;width:100%}"
+        "table.rk{width:100%}"   # 一覧ごとに列数が変わるので割合を決めない（2026-12-25）
         "table.rk th{white-space:normal;vertical-align:bottom}"
         "table.rk td{overflow:hidden;text-overflow:ellipsis}"
         + _pct(pcts) +

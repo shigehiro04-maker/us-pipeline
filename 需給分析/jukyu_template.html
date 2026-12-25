@@ -1,0 +1,232 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>需給分析（空売り） | 米国株分析</title><style>/*CSS*/</style></head><body><div class="wrap">
+<header><h1><a href="./index.html" title="トップへ" style="text-decoration:none;color:inherit;margin-right:8px">‹</a>需給分析</h1>
+<div class="meta">空売り残高 __ASOF__ 時点（月2回公表）・株価は最新の終値・出典：FINRA、Yahoo Finance</div></header>
+<div class="panel" id="qbox"><input type="search" id="q" placeholder="銘柄を探す（例: AAPL、Tesla）" aria-label="銘柄を探す" autocomplete="off"><div id="sugg"></div></div>
+<div class="panel" id="mood"></div>
+<nav class="tabs" id="tabs"><a href="#rank" data-s="rank" class="on">ランキング</a><a href="#market" data-s="market">市場全体</a><a href="#sector" data-s="sector">業種別</a><a href="#guide" data-s="guide">読み方</a></nav>
+<section class="sec" id="s-stock"><div id="detail"></div></section>
+<section class="sec" id="s-rank"><div class="panel">
+<div class="grp" id="grp"></div><div class="chips lst" id="chips"></div><div class="chips sm" id="mkt"></div>
+<p class="tip" id="rankdesc" style="margin:0 0 6px"></p>
+<div class="rkbar"><label class="meta">並べ替え <select id="rsort"></select></label><span class="meta" id="rcount"></span><span class="meta" id="rdate"></span></div>
+<table class="tbl rk" id="rktbl"></table><p class="tip">行を押すと銘柄の内訳を開きます。時価総額3億ドル以上・1日の売買代金100万ドル以上の銘柄が対象です（「小型株も含める」で時価総額の条件を外せます）。売り方の目安は、直近の集計期間（前回の基準日の翌日〜今回の基準日）の平均売買価格です。</p>
+</div></section>
+<section class="sec" id="s-market">
+<div class="panel"><h2>S&amp;P500採用銘柄の空売り残高 <span class="meta">月2回・億ドル</span></h2><div class="rd" id="rm1"></div><div class="gr" id="gm1" data-l="S&P500採用銘柄の空売り残高の推移"></div><p class="tip">いまの採用銘柄の残高×その日の株価の合計。株価が上がっても増えるので、上の表の前回比（株数の変化）とあわせて見ます。</p></div>
+<div class="panel"><h2>日々の空売り比率 <span class="meta">全銘柄の合計</span></h2><div class="rd" id="rm2"></div><div class="gr" id="gm2" data-l="日々の空売り比率の推移"></div><p class="tip">取引所の外で成立した売買のうち、空売りで出された割合。証券会社が注文に応じるための一時的な空売りも含むので、ふだんから4〜5割あります。水準ではなく変化を見る数字です。</p></div>
+</section>
+<section class="sec" id="s-sector"><div class="panel"><h2>業種別の空売り <span class="meta">中央値</span></h2><div class="scroll"><table class="tbl" id="sect"></table></div><p class="tip">列名を押すと並べ替えできます。</p></div></section>
+<section class="sec" id="s-guide"><div class="panel"><h2>読み方</h2><table class="tbl gd">
+<tr><th>空売り残高</th><td>株を借りて売り、まだ買い戻していない株数。FINRA が月2回（15日ごろと月末）集計し、約1週間後に公表します。将来の買い戻しになる一方、下がると見る投資家の多さも表します。ヘッジの売りも含みます。</td></tr>
+<tr><th>空売り比率</th><td>空売り残高÷浮動株（市場で売買できる株）。5%未満がふつう、10%以上で多い、20%以上で非常に多いとされます。</td></tr>
+<tr><th>空売り日数</th><td>空売り残高÷1日の平均出来高。全部を買い戻すのに何日かかるか。5日以上だと、買い戻しが重なったときに値が飛びやすくなります。</td></tr>
+<tr><th>売り方の目安</th><td>直近の集計期間（前回の基準日の翌日〜今回の基準日）の平均売買価格（出来高で重みづけ）。<b>米国には日本のような平均建値の公表がないため、その期間に売った人の値段の目安として計算したもの</b>です。それより前から売っている人の値段は含みません。損益は最新の終値との差です。</td></tr>
+<tr><th>60日平均</th><td>直近60営業日の平均売買価格（出来高で重みづけ）。この期間に売買した人全体の値段の目安です。</td></tr>
+<tr><th>日々の空売り比率</th><td>取引所の外で成立し FINRA に報告された売買のうち、空売りの割合。残高とは別の数字で、その日のうちに買い戻された分や、証券会社が注文に応じるための空売りも含みます。</td></tr>
+<tr><th>機関・内部者の保有</th><td>機関は四半期ごとの保有報告（13F）にもとづく比率で、期末から45日ほど遅れます。内部者は役員・大株主の比率です。</td></tr>
+<tr><th>需給スコア</th><td>50が中立、高いほど株価に追い風。空売り比率（2%未満 +5、5〜10% −5、10〜20% −10、20%以上 −15）と、1か月前からの増減（−20%以下 +10、−5%以下 +5、+5%以上 −5、+20%以上 −10）で決めます。経験則による目安です。</td></tr>
+<tr><th>踏み上げ候補</th><td>空売り比率10%以上・空売り日数5日以上で、空売りが1か月前より増えておらず、株価が25日線より上。売り方が苦しくなり始めている形です（スコア +15）。</td></tr>
+<tr><th>好需給・売り圧力</th><td>好需給はスコア60以上、売り圧力は40以下。</td></tr></table>
+<p class="tip">空売りのデータの所有者・提供元は FINRA です。非営利の個人利用に限り、再配布はできません。売買を勧めるものではありません。</p></div></section>
+</div>
+<script>
+const D=/*DATA*/;
+const F=['c','nm','mk','sec','px','d1','sp','si','cp','cm','dtc','inst','ins','sc','j','memo','d25','r20','mc','earn','base','tv','sv','sv20','ent','pls','v60','fl'];
+const IX=Object.fromEntries(F.map((k,i)=>[k,i])),R=D.rows,S=D.sum,E=D.ser,g=(r,k)=>r[IX[k]];
+const $=s=>document.querySelector(s);
+const cs=getComputedStyle(document.documentElement),C=v=>cs.getPropertyValue(v).trim();
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(v,nd=0){return v==null?'–':Number(v).toLocaleString('ja-JP',{minimumFractionDigits:nd,maximumFractionDigits:nd});}
+function sh(v){if(v==null)return '–';const a=Math.abs(v);return a>=1e8?(v/1e8).toFixed(2)+'億':a>=1e4?(v/1e4).toFixed(a>=1e6?0:1)+'万':fmt(v);}
+function sg(v,nd=1,suf=''){if(v==null)return '–';return `<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${fmt(v,nd)}${suf}</span>`;}
+const usd=v=>v==null?'–':fmt(v,Math.abs(v)<1?4:2);
+const cap=v=>v==null?'–':v>=10000?(v/10000).toFixed(2)+'兆ドル':v>=1?fmt(v)+'億ドル':v>=.01?fmt(v*100)+'百万ドル':fmt(Math.max(1,v*10000))+'万ドル';
+const badge=v=>`<span class="badge v-${esc(v)}">${esc(v)}</span>`,md=s=>s?+s.slice(5,7)+'/'+ +s.slice(8,10):'–';
+const MET=[
+ {k:'sp',l:'空売り比率',s:'残高÷浮動株',u:'%',nd:2,min:0,max:30,z:[[2,'bull','少ない'],[5,'neu','ふつう'],[10,'neu','やや多い'],[20,'warn','多い'],[1e9,'bear','非常に多い']]},
+ {k:'cm',l:'空売りの増減',s:'1か月前から',u:'%',nd:1,sg:1,min:-50,max:50,z:[[-20,'bull','大きく減った（買い戻し）'],[-5,'bull','減った'],[5,'neu','横ばい'],[20,'warn','増えた'],[1e9,'bear','急増']]},
+ {k:'dtc',l:'空売り日数',s:'残高÷1日の平均出来高',u:'日',nd:1,min:0,max:15,z:[[5,'neu','短い'],[10,'warn','やや長い'],[1e9,'warn','買い戻しに時間がかかる']]},
+ {k:'pls',l:'売り方の損益の目安',s:'直近の集計期間の平均から',u:'%',nd:1,sg:1,min:-30,max:30,z:[[-10,'bull','含み損・買い戻しを迫られやすい'],[0,'neu','小幅な含み損'],[1e9,'neu','含み益']]},
+ {k:'sv',l:'日々の空売り比率',s:'5日平均・取引所の外の分',u:'%',nd:1,min:20,max:80,z:[[40,'neu','低め'],[60,'neu','ふつう'],[1e9,'warn','高め']]},
+ {k:'inst',l:'機関の保有',s:'13F（四半期末）',u:'%',nd:1,min:0,max:100,z:[[40,'neu','個人が多め'],[80,'neu','機関が多い'],[1e9,'neu','機関がほとんど']]},
+ {k:'ins',l:'内部者の保有',s:'役員・大株主',u:'%',nd:1,min:0,max:50,z:[[20,'neu','ふつう'],[1e9,'neu','経営陣の保有が大きい']]},
+ {k:'d25',l:'25日線からの離れ',s:'株価の位置',u:'%',nd:1,sg:1,min:-20,max:20,z:[[0,'neu','25日線より下'],[1e9,'bull','25日線より上']]},
+];
+function zone(m,v){if(v==null)return null;for(const z of m.z)if(v<z[0])return z;return m.z[m.z.length-1];}
+function pos(m,v){let p=m.log?(Math.log(Math.max(v,m.min))-Math.log(m.min))/(Math.log(m.max)-Math.log(m.min)):(v-m.min)/(m.max-m.min);return Math.max(0,Math.min(1,p))*100;}
+function track(m,v){let a=m.min,out='';for(const z of m.z){const b=Math.min(z[0],m.max);if(b<=a)continue;
+  const w=pos(m,b)-pos(m,a);out+=`<i class="zb-${z[1]}" style="width:${w.toFixed(1)}%"></i>`;a=b;if(a>=m.max)break;}
+ if(v!=null)out+=`<span class="mk" style="left:${pos(m,v).toFixed(1)}%"></span>`;return `<div class="track">${out}</div>`;}
+
+/* ---------- 市場のまとめ ---------- */
+(function(){const A=E.agg,ch=(a,i)=>a[i]?(a[0]/a[i]-1)*100:null,tr=E.svt||[],m=S['上位500の空売り比率中央値'],u=S['空売りが増えた割合'],n=tr.length;
+ const s5=n>=5?tr.slice(-5).reduce((a,b)=>a+b,0)/5:null,s20=n>=20?tr.slice(-20).reduce((a,b)=>a+b,0)/20:null,ds=s5!=null&&s20!=null?s5-s20:null;
+ const row=(l,a)=>`<tr><td><b>${l}</b></td><td class="n1">${a[0]?cap(a[0]/1e8):'–'}</td><td>${sg(ch(a,1),1,'%')}</td><td>${sg(ch(a,2),1,'%')}</td></tr>`;
+ const c=[['大型500社の空売り比率',m!=null?fmt(m,2)+'%':'–','neu','中央値（浮動株に対する割合）'],
+  ['空売りが増えた銘柄',u!=null?fmt(u,1)+'%':'–',u==null?'neu':u>=60?'bear':u<=40?'bull':'neu',u==null?'':'前回から・'+(u>=60?'売りが広がっている':u<=40?'買い戻しが優勢':'半々')],
+  ['日々の空売り比率（5日平均）',s5!=null?fmt(s5,1)+'%':'–','neu',ds==null?'':`20日平均より ${ds>0?'+':''}${fmt(ds,1)}ポイント`],
+  ['踏み上げ候補',fmt(S['踏み上げ候補'])+'銘柄','neu',`空売り20%以上は ${fmt(S['空売り比率20%以上'])}銘柄`]];
+ $('#mood').innerHTML=`<div class="mk1"><div><h2>市場全体の空売り残高 <span class="meta">${esc(S.asof)} 時点</span></h2>
+ <table class="pt"><tr><th></th><th>残高</th><th>前回比</th><th>1か月前比</th></tr>${row('S&amp;P500',A.now)}${row('全銘柄',A.all)}</table><p class="tip">残高は株数×最新の終値。増減は株数の変化だけを表します。</p></div>
+ <div class="sig">${c.map(x=>`<div class="z-${x[2]}"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s" style="color:${x[2]==='neu'?'var(--muted)':'var(--zc)'}">${x[3]}</div></div>`).join('')}</div></div>`;})();
+/* ---------- タブ・検索 ---------- */
+function show(s){document.querySelectorAll('.sec').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.s===s));
+ cur_s=s;if(s==='market')drawMarket();if(s==='rank')drawRank();if(s==='sector')drawSector();}
+let cur_s='rank';
+document.querySelectorAll('#tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();show(a.dataset.s);history.replaceState(null,'','#'+a.dataset.s);});
+const BY=Object.fromEntries(R.map(r=>[r[0],r])),nk=s=>String(s||'').normalize('NFKC').toLowerCase(),KEY=R.map(r=>nk(r[0]+' '+r[1]));
+$('#q').addEventListener('input',e=>{const q=nk(e.target.value).trim();if(!q){$('#sugg').innerHTML='';return;}
+ const hit=R.filter((r,i)=>KEY[i].includes(q)),w=r=>r[0].toLowerCase()===q?0:r[0].toLowerCase().startsWith(q)?1:2;
+ hit.sort((a,b)=>(w(a)===0?0:1)-(w(b)===0?0:1)||(g(b,'mc')||0)-(g(a,'mc')||0));
+ $('#sugg').innerHTML=hit.slice(0,12).map(r=>`<button data-c="${esc(r[0])}">${esc(r[0])} ${esc(r[1])}</button>`).join('');});
+function go(c){if(BY[c])window.open('./jukyu.html#'+encodeURIComponent(c),'_blank','noopener');}
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#sugg button');if(b)go(b.dataset.c);}});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.c);});
+/* ---------- 重ねグラフ：同じ日付の横軸で上から並べ、触れた日の値を上に出す ----------
+   panes: [{h,min0,fmt,s:[{t:'candle'|'line'|'bar'|'step',v,c,n,w}],zero}] */
+function graph(el,rd,dates,panes,read){const W=Math.max(300,el.clientWidth),padR=W<520?50:62,padL=4,n=dates.length,X=i=>padL+(i+.5)*(W-padL-padR)/n,bw=Math.max(1,(W-padL-padR)/n*.64);
+ let y=4,o='';const G=C('--grid'),MU=C('--muted');
+ for(const p of panes){if(p.t){o+=`<text x="${padL}" y="${y+11}" font-size="12" font-weight="700" fill="${C('--ink2')}">${p.t}</text>`;y+=17;}
+  let vals=[];for(const s of p.s)vals.push(...(s.t==='candle'?[...s.v.h,...s.v.l]:s.v).filter(x=>x!=null));
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(!vals.length){lo=0;hi=1;}if(p.zero){lo=Math.min(0,lo);hi=Math.max(0,hi);}
+  if(hi===lo){hi+=1;}const pd=(hi-lo)*.06;if(!(p.zero&&lo===0))lo-=pd;if(!(p.zero&&hi===0))hi+=pd;const Y=v=>y+p.h-(v-lo)/(hi-lo)*p.h;
+  const st=(()=>{const r=(hi-lo)/(p.h<90?2:4),e=10**Math.floor(Math.log10(r));return [1,2,5,10].map(k=>k*e).find(k=>k>=r);})();
+  for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st){const yy=Y(v),z=Math.abs(v)<st/1e6;if(yy<y+4&&p.h<200&&yy<y)continue;o+=`<line x1="${padL}" x2="${W-padR}" y1="${yy}" y2="${yy}" stroke="${z&&p.zero?MU:G}"/><text x="${W-padR+5}" y="${yy+4}" font-size="11" fill="${MU}">${p.fmt(z?0:v)}</text>`;}
+  const bars=p.s.filter(s=>s.t==='bar'),bn=bars.length;const ends=[];
+  for(const s of p.s){if(s.t==='candle'){const q=s.v,U=C('--up'),N=C('--dn');for(let i=0;i<n;i++){if(q.c[i]==null)continue;const u=q.c[i]>=q.o[i],c=u?U:N,a=Y(Math.max(q.c[i],q.o[i])),b=Y(Math.min(q.c[i],q.o[i]));
+     o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(q.h[i])}" y2="${Y(q.l[i])}" stroke="${c}" opacity=".6"/><rect x="${X(i)-bw/2}" y="${a}" width="${bw}" height="${Math.max(1,b-a)}" fill="${c}" opacity=".6"/>`;}}
+   else if(s.t==='bar'){const k=bars.indexOf(s),w=bw/bn;for(let i=0;i<n;i++){const v=s.v[i];if(v==null)continue;const a=Y(Math.max(v,0)),b=Y(Math.min(v,0));o+=`<rect x="${X(i)-bw/2+k*w}" y="${a}" width="${Math.max(.8,w-.4)}" height="${Math.max(v?1:0,b-a)}" fill="${s.c}"/>`;}}
+   else{let dd='',pen=0,li=-1;for(let i=0;i<n;i++){const v=s.v[i];if(v==null)continue;dd+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=1;li=i;}
+     o+=`<path d="${dd}" fill="none" stroke="${s.c}" stroke-width="${s.w||2}" stroke-linejoin="round"/>`;if(li>=0&&s.n)ends.push([Y(s.v[li]),s.c,s.n,X(li)]);}}
+  y+=p.h+12;}
+ const H=y+14,ev=Math.max(1,Math.ceil(n/((W-padR)/62)));for(let i=n-1;i>=0;i-=ev){const x=X(i);if(x<20)break;o+=`<text x="${x}" y="${H-5}" text-anchor="middle" font-size="11" fill="${MU}">${+dates[i].slice(5,7)}/${+dates[i].slice(8)}</text>`;}
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(el.dataset.l||'推移のグラフ')}">${o}<line class="cx" y1="0" y2="${H-16}" stroke="${C('--ink2')}" stroke-dasharray="3 3" visibility="hidden"/></svg>`;
+ const cx=el.querySelector('.cx'),at=i=>{rd.innerHTML=`<span>${dates[i].replace(/-/g,'/')}</span>`+read(i);};at(n-1);
+ el.onpointermove=e=>{const b=el.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-b.left-padL)/(W-padL-padR)*n)));cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('visibility','visible');at(i);};
+ el.onpointerdown=el.onpointermove;el.onpointerleave=()=>{cx.setAttribute('visibility','hidden');at(n-1);};}
+
+
+/* ---------- 銘柄の画面 ---------- */
+let O=null,CR=null,span=24,pane='ent',more=false;
+function open_(c){const r=BY[c];if(!r)return;CR=r;O=null;show('stock');const v=k=>g(r,k),sp=v('sp'),cp=v('cp'),cm=v('cm'),dtc=v('dtc'),ent=v('ent'),pls=v('pls'),p=v('px'),v60=v('v60');
+ let z,t;const ch=cp!=null?cp:cm,lb=cp!=null?'前回':'1か月前';
+ if(sp==null&&v('si')==null){z='neu';t='空売りデータなし';}else if(v('j')==='踏み上げ候補'){z='bull';t='踏み上げ候補';}else if(sp>=3&&ch>=10){z='bear';t='空売りが増加';}else if(sp>=3&&ch<=-10){z='bull';t='買い戻しが進む';}
+ else if(sp>=10){z='warn';t='空売りが多い';}else if(sp!=null&&sp<2){z='neu';t='空売りは少ない';}else{z='neu';t='大きな動きなし';}
+ const lv=sp==null?'':sp>=20?'非常に多い':sp>=10?'多い':sp>=5?'やや多い':sp>=2?'ふつうの':'少ない';
+ const one=(sp!=null?`空売りは浮動株の <b class="s">${fmt(sp,2)}%</b> で、${lv}水準です。`:v('si')!=null?`空売り残高は <b class="s">${sh(v('si'))}株</b>（浮動株が不明のため比率は出せません）。`:'')+(ch!=null?`残高は${lb}から ${sg(ch,1,'%')}。`:'')+(dtc!=null?`買い戻しに約${fmt(dtc,1)}日分の出来高が要ります。`:'')+
+  (pls!=null?`直近に売った人の目安 <b class="s">${usd(ent)}ドル</b> に対し、いまは${pls<0?'含み損':'含み益'} ${sg(pls,1,'%')}です。`:'');
+ const dv=(a,k)=>a==null||p==null?'–':sg((k==='s'?a-p:p-a)*100,0,'ドル'),pct=(a,k)=>a==null||p==null?null:k==='s'?(1-p/a)*100:(p/a-1)*100,pc=pct(v60,'b');
+ const H=encodeURIComponent(c),bar=(n,x,mx,u)=>x==null?'':`<div class="hb"><span>${n}</span><i><b style="width:${Math.min(100,x/mx*100)}%"></b></i><em>${fmt(x,u)}%</em></div>`;
+ $('#detail').innerHTML=`<div class="sh"><span class="nm">${esc(c)} ${esc(v('nm'))}</span><span class="px">${usd(p)}<small>ドル ${sg(v('d1'),2,'%')}</small></span>
+  <span class="meta">${esc(v('mk'))}・${esc(v('sec'))}・時価総額 ${cap(v('mc'))}<br>株価 ${esc(D.pxd)} 終値${v('earn')?`・次回決算 ${esc(v('earn'))}`:''}</span>
+  <span class="lk"><a href="./one/${H}.html">分析ダッシュボード</a><a href="./${H}.html">チャート</a></span></div>
+ <div class="con z-${z}"><b class="t">${t}</b><span>${one||'この銘柄の空売り残高は公表されていません。'}</span></div>
+ <div class="stabs" role="tablist">${[['ent','空売り分析'],['zan','残高の推移'],['day','日々の空売り'],['ins','機関・スコア']].map(([k,l])=>`<button role="tab" data-p="${k}">${l}</button>`).join('')}</div>
+ <div class="pane" id="p-ent"><div class="ent">
+  <div class="panel lad"><h2>価格の分布</h2><div id="lad"></div></div>
+  <div class="panel"><h2>平均売買価格 <span class="meta">建値の目安</span></h2><table class="pt"><tr><th></th><th>目安の価格</th><th>現在値との差</th></tr>
+   <tr><td><span class="bs b">60日平均</span></td><td class="n1">${usd(v60)}<small> ドル</small></td><td>${sg(pc,1,'%')}</td></tr><tr><td><span class="bs s">売り方</span></td><td class="n1">${usd(ent)}<small> ドル</small></td><td>${ent==null?'–':sg((p/ent-1)*100,1,'%')}</td></tr></table></div>
+  <div class="panel"><h2>100株あたりの損益の目安</h2><table class="pt"><tr><th></th><th>損益額</th><th>損益率</th></tr>
+   <tr><td><span class="bs b">買い方</span></td><td class="n1">${dv(v60,'b')}</td><td>${sg(pc,1,'%')}</td></tr><tr><td><span class="bs s">売り方</span></td><td class="n1">${dv(ent,'s')}</td><td>${sg(pls,1,'%')}</td></tr></table></div>
+  <div class="panel zn"><h2>空売り残高 <span class="meta">${esc(v('base'))} 時点</span></h2><div class="q4"><div><span>残高</span><b class="s">${sh(v('si'))}<small>株</small></b></div><div><span>空売り比率</span><b>${sp==null?'–':fmt(sp,2)}<small>%</small></b></div><div><span>前回比</span><b>${sg(cp,1,'%')}</b></div><div><span>1か月前比</span><b>${sg(cm,1,'%')}</b></div><div><span>空売り日数</span><b>${dtc==null?'–':fmt(dtc,1)}<small>日</small></b></div></div>${sp==null?'':track(MET[0],sp)}<div class="ax2"><span>0%</span><span>浮動株に対する割合</span><span>30%〜</span></div></div></div>
+  <div class="panel"><div class="gh"><h2>株価と売り方の目安</h2></div><div class="rd" id="r1"></div><div class="gr" id="g1" data-l="株価と、売り方の目安の価格、損益の目安の推移"></div>
+  <p class="tip"><b class="s">━ 売り方の目安</b>（集計期間ごとの平均売買価格）。米国には平均建値の公表がないため、計算した目安です。${E.CY.length?`最後の基準日 ${md(E.CY[E.CY.length-1])} より後は、同じ値を延ばしています。`:''}</p></div></div>
+ <div class="pane" id="p-zan"><div class="panel"><div class="gh"><h2>空売り残高の推移 <span class="meta">月2回</span></h2><span class="seg r" data-sp>${[[12,'半年'],[24,'1年'],[36,'1年半']].map(([n,l])=>`<button data-n="${n}">${l}</button>`).join('')}</span></div><div class="rd" id="r2"></div><div class="gr" id="g2" data-l="株価・空売り残高・空売り日数の推移"></div></div>
+  <div class="panel"><h2>基準日ごとの残高 <span class="meta">分割はいまの株数にそろえています</span></h2><div class="scroll" id="dtb"></div></div></div>
+ <div class="pane" id="p-day"><div class="panel"><h2>日々の空売り比率 <span class="meta">取引所の外で成立した分</span></h2><div class="rd" id="r3"></div><div class="gr" id="g3" data-l="日々の空売り比率の推移"></div>
+  <p class="tip">その日の売買のうち空売りで出された割合です。残高とは別の数字で、当日中に買い戻された分や、証券会社が注文に応じるための空売りも含むため、ふだんから4〜5割あります。水準より、ふだんとの差を見ます。</p></div></div>
+ <div class="pane" id="p-ins"><div class="two"><div class="panel"><h2>機関投資家の上位10社 <span class="meta" id="hod"></span></h2>${bar('機関の合計',v('inst'),100,1)}${bar('内部者',v('ins'),100,1)}<div id="hox"></div></div>
+  <div class="panel"><h2>需給スコア ${fmt(v('sc'))} <span class="meta">/ 100</span> ${badge(v('j'))}</h2><p style="margin:0 0 8px">${v('memo')?esc(v('memo')):'足し引きする材料なし（50＝中立）'}</p><div class="mt mt1">${MET.map(m=>{const q=v(m.k),zz=q==null?[0,'neu','–']:zone(m,q);
+   return `<div class="k">${m.l}<small>${m.s}</small></div><div class="v">${q==null?'–':(m.sg?sg(q,m.nd):fmt(q,m.nd))+`<span class="meta"> ${m.u}</span>`}</div><div class="tw">${track(m,q)}</div><div class="t z-${zz[1]}"><span class="dot"></span>${zz[2]}</div>`;}).join('')}</div></div></div></div>`;
+ document.querySelectorAll('.stabs button').forEach(e=>e.onclick=()=>{pane=e.dataset.p;draw();});
+ document.querySelectorAll('[data-sp] button').forEach(e=>e.onclick=()=>{span=+e.dataset.n;draw();});
+ draw();LOAD(c);}
+function LOAD(c){const s=document.createElement('script');s.src='jukyu/'+encodeURIComponent(c)+'.js';s.onerror=()=>{$('#r1').textContent='銘柄データを読めませんでした';};document.body.appendChild(s);}
+window.JK_LOAD=function(o){O=o;draw();};
+function ladder(){const v=k=>g(CR,k),px=v('px'),vp=O.vp,el=$('#lad');el.innerHTML='';const W=Math.max(240,el.clientWidth),H=innerWidth<=620?230:Math.max(272,el.closest('.lad').clientHeight-78);
+ let P=[px,v('v60'),v('ent')].filter(x=>x!=null);if(vp)P.push(vp[0],vp[1]);if(!P.length){el.innerHTML='<p class="meta">株価データなし</p>';return;}
+ let lo=Math.min(...P),hi=Math.max(...P);const pad=(hi-lo)*.06||hi*.02||1;lo-=pad;hi+=pad;const Y=p=>8+(hi-p)/(hi-lo)*(H-16),x0=54,x1=W-122;let o='';
+ const st=(()=>{const r=(hi-lo)/4,e=10**Math.floor(Math.log10(r));return [1,2,5,10].map(k=>k*e).find(k=>k>=r);})(),nd=st>=1?0:Math.min(4,-Math.floor(Math.log10(st)));
+ for(let p=Math.ceil(lo/st)*st;p<=hi;p+=st)o+=`<text x="${x0-8}" y="${Y(p)+4}" text-anchor="end" font-size="11" fill="${C('--muted')}">${fmt(p,nd)}</text><line x1="${x0}" x2="${x1}" y1="${Y(p)}" y2="${Y(p)}" stroke="${C('--grid')}"/>`;
+ if(vp){const h=vp[2],sz=(vp[1]-vp[0])/h.length;h.forEach((q,i)=>{const a=Y(vp[0]+sz*(i+1)),b=Y(vp[0]+sz*i);o+=`<rect x="${x0}" y="${a+.5}" width="${q/100*(x1-x0)*.92}" height="${Math.max(1,b-a-1)}" fill="${C('--muted')}" opacity=".28"/>`;});}
+ const L=[[v('v60'),'--buy','60日平均'],[px,'--ink','現在値'],[v('ent'),'--sell','売り方の目安']].filter(a=>a[0]!=null).sort((a,b)=>b[0]-a[0]).map(a=>[...a,Y(a[0])]);
+ let ys=L.map(a=>Math.max(16,Math.min(H-16,a[3])));for(let k=0;k<4;k++)for(let i=1;i<ys.length;i++)if(ys[i]-ys[i-1]<34){const m=(ys[i]+ys[i-1])/2;ys[i-1]=m-17;ys[i]=m+17;}
+ let u=16-ys[0];if(u>0)ys=ys.map(y=>y+u);u=ys[ys.length-1]-(H-16);if(u>0)ys=ys.map(y=>y-u);
+ L.forEach((a,i)=>{const c=C(a[1]),y=ys[i];o+=`<path d="M${x0} ${a[3]}H${x1}L${x1+14} ${y}" fill="none" stroke="${c}" stroke-width="${a[1]==='--ink'?2:2.5}"${a[1]==='--ink'?' stroke-dasharray="5 3"':''}/><text x="${x1+19}" y="${y-3}" font-size="11.5" font-weight="600" fill="${c}">${a[2]}</text><text x="${x1+19}" y="${y+13}" font-size="15" font-weight="800" fill="${c}">${usd(a[0])}</text>`;});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="現在値と、60日平均・売り方の目安の位置">${o}</svg><p class="tip" style="margin:2px 0 0">灰色の棒は価格帯ごとの出来高（60日）。単位：ドル</p>`;}
+const none=(a,b,t)=>{$(a).innerHTML='';$(b).innerHTML=`<p class="meta" style="margin:0">${t}</p>`;};
+function draw(){document.querySelectorAll('.stabs button').forEach(e=>{const on=e.dataset.p===pane;e.classList.toggle('on',on);e.setAttribute('aria-selected',on);});
+ document.querySelectorAll('.pane').forEach(e=>e.classList.toggle('on',e.id==='p-'+pane));document.querySelectorAll('[data-sp] button').forEach(e=>e.classList.toggle('on',+e.dataset.n===span));if(!O)return;
+ const SL=C('--sell'),I2=C('--ink2'),yf=x=>fmt(x,Math.abs(x)>=100?0:Math.abs(x)>=1?1:3),pf=x=>(x>0?'+':'')+fmt(x)+'%',CY=E.CY,has=a=>a&&a.some(x=>x!=null);
+ if(pane==='ent'){ladder();const k0=O.p.findIndex(x=>x!=null);if(k0<0){none('#r1','#g1','株価データなし');return;}const d=E.DY.slice(k0),p=O.p.slice(k0),en=d.map(x=>{let i=CY.findIndex(c=>x<=c);if(i<0)i=CY.length-1;return O.cv[i]??null;}),pl=p.map((x,i)=>x!=null&&en[i]?(1-x/en[i])*100:null);
+  const pn=[{h:innerWidth<=620?200:250,fmt:yf,s:[{t:'line',v:p,c:I2,w:2},{t:'line',v:en,c:SL,w:2.5}]}];if(has(pl))pn.push({t:'売り方の損益の目安',h:80,zero:1,fmt:pf,s:[{t:'line',v:pl,c:SL}]});
+  graph($('#g1'),$('#r1'),d,pn,i=>`<span>終値 <b>${usd(p[i])}</b></span><span class="s">売り方の目安 <b>${usd(en[i])}</b> (${sg(pl[i],1,'%')})</span>`);}
+ if(pane==='zan'){if(!has(O.si)){none('#r2','#g2','空売り残高の記録がありません。');$('#dtb').innerHTML='';return;}
+  const f0=O.si.findIndex(x=>x!=null),n=Math.min(span,CY.length-f0),sl=a=>a.slice(-n),d=sl(CY),si=sl(O.si),dc=sl(O.dc),cp=sl(O.cp);
+  graph($('#g2'),$('#r2'),d,[{t:'株価（基準日の終値）',h:90,fmt:yf,s:[{t:'line',v:cp,c:I2}]},{t:'空売り残高（株）',h:150,zero:1,fmt:sh,s:[{t:'bar',v:si,c:SL}]},{t:'空売り日数',h:70,zero:1,fmt:x=>fmt(x)+'日',s:[{t:'line',v:dc,c:I2}]}],
+   i=>`<span>終値 <b>${usd(cp[i])}</b></span><span class="s">残高 <b>${sh(si[i])}</b></span><span>日数 <b>${dc[i]!=null?fmt(dc[i],1)+'日':'–'}</b></span>`);
+  const T=CY.length,k=more?T-f0:Math.min(12,T-f0);let h='<table class="tbl dtb"><tr><th>基準日</th><th class="n s">空売り残高</th><th class="n">増減</th><th class="n">増減率</th><th class="n">日数</th><th class="n">株価</th></tr>';
+  for(let i=T-1;i>=T-k;i--){const a=O.si[i],b=i?O.si[i-1]:null;h+=`<tr><td>${CY[i].slice(2).replace(/-/g,'/')}</td><td class="n">${fmt(a)}</td><td class="n">${a!=null&&b!=null?sg(a-b,0):'–'}</td><td class="n">${a!=null&&b?sg((a/b-1)*100,1,'%'):'–'}</td><td class="n">${O.dc[i]!=null?fmt(O.dc[i],1):'–'}</td><td class="n">${usd(O.cp[i])}</td></tr>`;}
+  $('#dtb').innerHTML=h+'</table>'+(T-f0>12?`<button class="more">${more?'12回分に戻す':`全${T-f0}回分を表示`}</button>`:'');const e=$('#dtb .more');if(e)e.onclick=()=>{more=!more;draw();};}
+ if(pane==='day'){if(!has(O.sv)){none('#r3','#g3','この銘柄の日々の空売りの記録がありません。');return;}const d=E.VY,ix=Object.fromEntries(E.DY.map((x,i)=>[x,i])),p=d.map(x=>O.p[ix[x]]??null),ma=O.sv.map((_,i)=>{const w=O.sv.slice(Math.max(0,i-19),i+1).filter(x=>x!=null);return w.length>=12?w.reduce((a,b)=>a+b,0)/w.length:null;});
+  graph($('#g3'),$('#r3'),d,[{t:'株価',h:90,fmt:yf,s:[{t:'line',v:p,c:I2}]},{t:'空売り比率（棒）と20日平均（線）',h:150,zero:1,fmt:x=>fmt(x)+'%',s:[{t:'bar',v:O.sv,c:SL},{t:'line',v:ma,c:C('--warn'),w:2.5}]}],i=>`<span>終値 <b>${usd(p[i])}</b></span><span class="s">空売り比率 <b>${fmt(O.sv[i],1)}%</b></span><span>20日平均 <b>${ma[i]!=null?fmt(ma[i],1)+'%':'–'}</b></span>`);}
+ if(pane==='ins'){const h=O.ho||[];$('#hod').textContent=h.length?h[0][2]+' 時点':'';const mx=Math.max(...h.map(x=>x[1]||0),1);$('#hox').innerHTML=h.length?h.map(x=>`<div class="hb"><span>${esc(x[0])}</span><i><b style="width:${(x[1]||0)/mx*100}%"></b></i><em>${fmt(x[1],2)}%</em></div>`).join(''):'<p class="meta">機関投資家の報告がありません。</p>';}}
+let rz,lw=0;const again=()=>{if(CR)draw();else if(cur_s==='market')drawMarket();};
+new ResizeObserver(()=>{const w=$('.wrap').clientWidth;if(Math.abs(w-lw)<3)return;lw=w;clearTimeout(rz);rz=setTimeout(again,100);}).observe($('.wrap'));
+new MutationObserver(again).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+/* ---------- 市場全体 ---------- */
+function drawMarket(){const A=E.agg.sp;if(A.some(x=>x))graph($('#gm1'),$('#rm1'),E.CY,[{h:200,zero:1,fmt:x=>fmt(x),s:[{t:'bar',v:A,c:C('--sell')}]}],i=>`<span class="s">残高 <b>${cap(A[i])}</b></span>`);else $('#gm1').innerHTML='<p class="meta">データがありません。</p>';
+ const t=E.svt;if(t&&t.length>1){const ma=t.map((_,i)=>i>=19?t.slice(i-19,i+1).reduce((a,b)=>a+b,0)/20:null);graph($('#gm2'),$('#rm2'),E.VY,[{h:190,fmt:x=>fmt(x,1)+'%',s:[{t:'line',v:t,c:C('--sell'),w:1.5},{t:'line',v:ma,c:C('--warn'),w:2.5}]}],i=>`<span class="s">その日 <b>${fmt(t[i],1)}%</b></span><span>20日平均 <b>${ma[i]!=null?fmt(ma[i],1)+'%':'–'}</b></span>`);}else $('#gm2').innerHTML='<p class="meta">日々の空売りの記録がありません。</p>';}
+/* ---------- ランキング ---------- */
+let small=false;const ok=r=>g(r,'tv')>=1&&(small||g(r,'mc')>=3),n0=(r,k)=>g(r,k)!=null;
+const LISTS=[
+ ['空売り比率が高い','浮動株に対する空売り残高が多い順。下がると見る投資家が多い一方、好材料で踏み上げ（急騰）が起きやすい銘柄',r=>n0(r,'sp'),'sp',-1],
+ ['空売り日数が長い','全部を買い戻すのに日数がかかる順（空売り比率5%以上）。買い戻しが始まると値が飛びやすい',r=>g(r,'sp')>=5&&n0(r,'dtc'),'dtc',-1],
+ ['前回から増えた','前回の公表値から空売り残高が増えた順（空売り比率3%以上）',r=>g(r,'sp')>=3&&g(r,'cp')>0,'cp',-1],
+ ['前回から減った','前回の公表値から空売り残高が減った順（空売り比率3%以上）。買い戻しが進んでいます',r=>g(r,'sp')>=3&&g(r,'cp')<0,'cp',1],
+ ['1か月で増えた','1か月前から空売り残高が増えた順（空売り比率3%以上）',r=>g(r,'sp')>=3&&g(r,'cm')>0,'cm',-1],
+ ['1か月で減った','1か月前から空売り残高が減った順（空売り比率3%以上）',r=>g(r,'sp')>=3&&g(r,'cm')<0,'cm',1],
+ ['売り方の含み損','直近に売った人の損益の目安が悪い順（空売り比率5%以上）。含み損が大きいほど買い戻しを迫られやすい',r=>g(r,'sp')>=5&&g(r,'pls')<0,'pls',1],
+ ['売り方の含み益','直近に売った人の損益の目安が良い順（空売り比率5%以上）',r=>g(r,'sp')>=5&&g(r,'pls')>0,'pls',-1],
+ ['空売り比率の急上昇','日々の空売り比率の5日平均が、20日平均をどれだけ上回ったか（ポイント）',r=>n0(r,'sv')&&n0(r,'sv20')&&g(r,'sv')>g(r,'sv20'),'_dsv',-1],
+ ['日々の空売りが多い','日々の空売り比率（5日平均）が高い順',r=>n0(r,'sv'),'sv',-1],
+ ['踏み上げ候補','空売りが多く日数も長いのに、1か月前より増えておらず、株価が25日線より上',r=>g(r,'j')==='踏み上げ候補','sp',-1],
+ ['好需給','需給スコア60以上',r=>g(r,'j')==='好需給','sc',-1],
+ ['売り圧力','需給スコア40以下',r=>g(r,'j')==='売り圧力','sc',1],
+ ['機関の保有が高い','機関投資家の保有比率が高い順（時価総額20億ドル以上）',r=>g(r,'mc')>=20&&n0(r,'inst'),'inst',-1],
+];
+const GR=[['空売りの多さ',['空売り比率が高い','空売り日数が長い']],['残高の増減',['前回から増えた','前回から減った','1か月で増えた','1か月で減った']],['売り方の損益',['売り方の含み損','売り方の含み益']],['日々の空売り',['空売り比率の急上昇','日々の空売りが多い']],['需給判定',['踏み上げ候補','好需給','売り圧力','機関の保有が高い']]];
+const LI=n=>LISTS.findIndex(l=>l[0]===n),MKTS=['全市場','NYSE','NASDAQ','NYSE American'];
+const KEYCOL={cm:['1か月前比',1,'sg'],_dsv:['20日平均との差',1,'pt'],sv:['日々の空売り',1,'%'],sc:['スコア',0,''],inst:['機関の保有',1,'%']};
+const SORTS=[['sp','空売り比率'],['dtc','空売り日数'],['cp','前回比'],['cm','1か月前比'],['pls','売り方の損益'],['sv','日々の空売り比率'],['sc','需給スコア'],['r20','20日騰落率'],['mc','時価総額'],['tv','売買代金']];
+let cur=0,rk=null,rd=-1,mkt='全市場';
+/* 項目名の行を、上に残るタブのすぐ下に固定する */
+const stick=()=>document.documentElement.style.setProperty('--tabh',$('#tabs').offsetHeight+'px');new ResizeObserver(stick).observe($('#tabs'));
+const val=(r,k)=>k==='_dsv'?g(r,'sv')-g(r,'sv20'):g(r,k),inM=r=>ok(r)&&(mkt==='全市場'||g(r,'mk')===mkt);
+$('#grp').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=LI(GR.find(x=>x[0]===b.dataset.g)[1][0]);rk=null;drawRank();};
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;rk=null;drawRank();};
+$('#mkt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)mkt=b.dataset.m;else small=!small;drawRank();};
+function drawRank(){const L=LISTS[cur],G=GR.find(x=>x[1].includes(L[0]));$('#grp').innerHTML=GR.map(x=>`<button data-g="${x[0]}" class="${x===G?'on':''}">${x[0]}</button>`).join('');
+ $('#chips').innerHTML=G[1].map(n=>{const i=LI(n);return `<button data-i="${i}" class="${i===cur?'on':''}">${n} <span class="meta">${fmt(R.filter(r=>inM(r)&&LISTS[i][2](r)).length)}</span></button>`;}).join('');
+ $('#mkt').innerHTML=MKTS.map(m=>`<button data-m="${m}" class="${m===mkt?'on':''}">${m}</button>`).join('')+`<button data-x aria-pressed="${small}" class="${small?'on':''}" style="margin-left:10px">小型株も含める</button>`;$('#rankdesc').textContent=L[1];
+ const k=rk||L[3],dir=rk?rd:L[4],opts=SORTS.some(s=>s[0]===L[3])?SORTS:[[L[3],(KEYCOL[L[3]]||[L[3]])[0]],...SORTS];$('#rsort').innerHTML=opts.map(s=>`<option value="${s[0]}" ${s[0]===k?'selected':''}>${s[1]}</option>`).join('');
+ const all=R.filter(r=>inM(r)&&L[2](r)),rows=all.slice().sort((a,b)=>{const x=val(a,k),y=val(b,k);if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*dir||(g(b,'mc')||0)-(g(a,'mc')||0);}).slice(0,200);
+ $('#rcount').textContent=`${fmt(all.length)}銘柄${all.length>200?'（上位200件を表示）':''}`;$('#rdate').textContent=`空売り残高 ${md(S.asof)}・株価 ${md(D.pxd)}`;
+ const kc=KEYCOL[L[3]],th=(key,lab,n,c)=>`<th data-k="${key}" class="${n?'n':''} ${c||''} ${key===k?'sorted'+(dir>0?' asc':''):''}">${lab}</th>`;
+ const key=r=>{const x=val(r,L[3]);return kc[2]==='sg'?sg(x,kc[1],'%'):kc[2]==='pt'?sg(x,kc[1]):fmt(x,kc[1])+kc[2];};
+ $('#rktbl').innerHTML=`<thead><tr class="${kc?'hk':''}">`+th('c','銘柄',0,'nm')+th('d1','株価',1)+(kc?th(L[3],kc[0],1):'')+th('sp','空売り比率',1,'s')+th('cp','残高<small>前回比</small>',1,'s zd2')+th('dtc','日数',1)+th('pls','売り方の損益<small>目安の価格</small>',1,'s sl')+th('inst','機関の保有',1,'zd')+th('mc','時価総額',1,'zd')+'<th class="bd">判定</th></tr></thead><tbody>'+
+ (rows.map(r=>`<tr class="rw${kc?' hk':''}" data-c="${esc(r[0])}"><td class="nm"><b>${esc(r[0])} ${esc(r[1])}</b><small>${esc(g(r,'mk'))}・${esc(g(r,'sec'))}</small></td><td class="n" data-l="株価">${usd(g(r,'px'))}<small>${sg(g(r,'d1'),2,'%')}</small></td>${kc?`<td class="n key" data-l="${kc[0]}">${key(r)}</td>`:''}
+  <td class="n" data-l="空売り比率">${g(r,'sp')!=null?fmt(g(r,'sp'),2)+'%':'–'}</td><td class="n zd2" data-l="残高">${sh(g(r,'si'))}<small>${sg(g(r,'cp'),1,'%')}</small></td><td class="n" data-l="日数">${g(r,'dtc')!=null?fmt(g(r,'dtc'),1)+'日':'–'}</td><td class="n sl" data-l="売り方の損益">${sg(g(r,'pls'),1,'%')}<small>${usd(g(r,'ent'))}</small></td><td class="n zd">${g(r,'inst')!=null?fmt(g(r,'inst'),1)+'%':'–'}</td><td class="n zd">${cap(g(r,'mc'))}</td><td class="bd">${badge(g(r,'j'))}</td></tr>`).join('')||'<tr><td colspan="10" class="meta">該当なし</td></tr>')+'</tbody>';}
+$('#rktbl').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;rd=rk===k?-rd:-1;rk=k;drawRank();return;}const tr=e.target.closest('tr.rw');if(tr)go(tr.dataset.c);});
+$('#rsort').onchange=e=>{rk=e.target.value;rd=rk===LISTS[cur][3]?LISTS[cur][4]:-1;drawRank();};
+/* ---------- 業種別 ---------- */
+let sk=2,sd=-1;function drawSector(){const Hh=['業種','銘柄数','空売り比率','1か月前比','空売り日数','機関の保有','踏み上げ候補'],q=S['業種'].slice().sort((a,b)=>(a[sk]>b[sk]?1:a[sk]<b[sk]?-1:0)*sd);
+ $('#sect').innerHTML='<tr>'+Hh.map((h,i)=>`<th data-i="${i}" class="${i?'n':''} ${i===sk?'sorted'+(sd>0?' asc':''):''}">${h}</th>`).join('')+'</tr>'+q.map(s=>`<tr><td>${esc(s[0])}</td><td class="n">${fmt(s[1])}</td><td class="n">${fmt(s[2],2)}%</td><td class="n">${sg(s[3],1,'%')}</td><td class="n">${fmt(s[4],1)}日</td><td class="n">${fmt(s[5],1)}%</td><td class="n">${s[6]}</td></tr>`).join('');}
+$('#sect').onclick=e=>{const h=e.target.closest('th');if(!h)return;const i=+h.dataset.i;sd=sk===i?-sd:-1;sk=i;drawSector();};
+/* ---------- 起動 ---------- */
+(function(){const h=decodeURIComponent(location.hash.slice(1));
+ if(BY[h]){document.body.classList.add('solo');const a=$('header h1 a');a.href='./jukyu.html';a.title='需給分析の一覧へ';document.title=h+' '+BY[h][1]+'｜需給分析';open_(h);}
+ else show(['rank','market','sector','guide'].includes(h)?h:'rank');})();
+addEventListener('hashchange',()=>location.reload());
+</script></body></html>

@@ -22,6 +22,7 @@ step "ベータ"                 "$PY" compute_beta.py
 step "新高値"                 "$PY" compute_new_high.py
 step "テクニカル"             "$PY" compute_technical.py
 step "テクニカル追加分"        "$PY" compute_technical_extra.py
+step "日々の空売り出来高（FINRA）" "$PY" 需給分析/fetch_shortvol.py   # まだ無い日だけ取る（初回は60日分）
 step "需給（空売り）"          "$PY" 需給分析/us_jukyu.py
 step "アナリスト予想（上昇余地の再計算）" "$PY" us_fetch_analyst.py --rebuild-only
 step "アナリスト予想ランキング"  "$PY" アナリスト予想/us_analyst_page.py
