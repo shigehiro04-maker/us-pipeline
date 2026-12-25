@@ -39,6 +39,7 @@ python3 "$DIR/pc_wide.py" || echo "pc-wide に失敗（公開は続行）"
 python3 "$DIR/ux_fix.py" || echo "ux-fix に失敗（公開は続行）"
 python3 "$DIR/add_live.py" || echo "live（いまの値）の追加に失敗（公開は続行）"
 python3 "$DIR/add_nav.py" || echo "共通メニューの追加に失敗（公開は続行）"
+python3 "$DIR/self_host.py" || echo "外部部品の差し替えに失敗（公開は続行）"
 
 cd "$SITE" || exit 1
 touch .nojekyll
