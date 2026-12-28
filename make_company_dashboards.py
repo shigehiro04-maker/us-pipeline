@@ -1196,7 +1196,7 @@ def company_html(c):
 <body>
 <div class="wrap">
   <header class="mast">
-    <div class="eyebrow"><a href="../fundamentals.html" style="color:inherit">← 東証スクリーニング</a></div>
+    <div class="eyebrow"><a href="../fundamentals.html" style="color:inherit">← 米国株スクリーニング</a></div>
     <h1>%(name)s<span class="code">%(code)s</span></h1>
     <div class="slip" id="slip"></div>
     %(biz)s
