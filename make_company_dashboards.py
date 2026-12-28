@@ -1253,14 +1253,14 @@ def index_html(rows, built):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>東証全銘柄 ファンダメンタル一覧</title>
+<title>米国株 ファンダメンタル一覧</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div class="wrap">
   <header class="mast">
     <div class="eyebrow">Fundamentals · %(n)s 銘柄</div>
-    <h1>東証全銘柄 ファンダメンタル一覧</h1>
+    <h1>米国株 ファンダメンタル一覧</h1>
     <div class="slip">
       <div>収録 <b>%(n)s 銘柄</b></div>
       <div>期間 <b>直近通期（最大4期）</b></div>
